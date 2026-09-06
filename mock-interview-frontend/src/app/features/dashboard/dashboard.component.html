@@ -1,0 +1,214 @@
+<div class="dashboard">
+
+  <!-- ── Loading ───────────────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="loading-overlay">
+      <div class="loading-spinner"></div>
+      <p class="loading-text">Loading your dashboard...</p>
+    </div>
+  }
+
+  <!-- ── API Error Banner ──────────────────────────────────────── -->
+  @if (apiError() && !loading()) {
+    <div class="api-error-banner">
+      <span>⚠️ Backend offline — showing cached data. </span>
+      <button class="btn-retry" (click)="retry()">Retry</button>
+    </div>
+  }
+
+  <!-- ── Header ─────────────────────────────────────────────────── -->
+  <div class="dashboard-header">
+    <div class="welcome-block">
+      <h1>
+        Welcome back,
+        <span class="gradient-text">{{ $any(auth.user()?.fullName?.split(' '))[0] ?? 'Engineer' }}</span> 👋
+      </h1>
+      <p>Ready for your next mock interview?
+        @if (stats().streakDays > 0) {
+          Keep up your {{ stats().streakDays }}-day streak 🔥
+        } @else {
+          Start a new session to build your streak!
+        }
+      </p>
+    </div>
+    <a routerLink="/admin/pdf-upload" class="btn btn-secondary btn-sm pdf-bank-btn">📄 Manage PDF Question Bank</a>
+    <a routerLink="/interview/new" class="btn btn-primary btn-lg" id="new-interview-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+      </svg>
+      New Interview
+    </a>
+  </div>
+
+  <!-- ── Stats grid ──────────────────────────────────────────── -->
+  <div class="stats-grid">
+
+    <!-- Score ring -->
+    <div class="stat-card glass-card stat-card-wide">
+      <div class="stat-ring-area">
+        <canvas #progressCanvas class="progress-ring"></canvas>
+      </div>
+      <div class="stat-details">
+        <h3>Performance Overview</h3>
+        <div class="stat-rows">
+          <div class="stat-row">
+            <span class="stat-label">Total Sessions</span>
+            <span class="stat-value">{{ stats().totalInterviews }}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Completed</span>
+            <span class="stat-value">{{ stats().completedInterviews }}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Improvement</span>
+            <span class="stat-value positive">
+              @if (stats().improvementPercent > 0) { +{{ stats().improvementPercent }}% }
+              @else { — }
+            </span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Day Streak 🔥</span>
+            <span class="stat-value">{{ stats().streakDays }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coding rounds mini card -->
+    <div class="stat-card glass-card mini-card">
+      <div class="mini-icon coding">💻</div>
+      <div class="mini-details">
+        <span class="mini-value">{{ codingCount() }}</span>
+        <span class="mini-label">Coding rounds</span>
+      </div>
+    </div>
+
+    <!-- Design rounds mini card -->
+    <div class="stat-card glass-card mini-card">
+      <div class="mini-icon design">🏗️</div>
+      <div class="mini-details">
+        <span class="mini-value">{{ designCount() }}</span>
+        <span class="mini-label">Design rounds</span>
+      </div>
+    </div>
+
+    <!-- AI score average -->
+    <div class="stat-card glass-card mini-card">
+      <div class="mini-icon ai">🤖</div>
+      <div class="mini-details">
+        <span class="mini-value">{{ stats().averageScore > 0 ? (stats().averageScore | number:'1.0-0') + '%' : '—' }}</span>
+        <span class="mini-label">AI score avg</span>
+      </div>
+    </div>
+
+    <!-- Completed count -->
+    <div class="stat-card glass-card mini-card">
+      <div class="mini-icon comm">💬</div>
+      <div class="mini-details">
+        <span class="mini-value">{{ stats().completedInterviews }}</span>
+        <span class="mini-label">Sessions done</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Recent interviews ───────────────────────────────────── -->
+  <section class="interviews-section">
+    <div class="section-header">
+      <h2>Recent Interviews</h2>
+      <span class="view-all-link">View all →</span>
+    </div>
+
+    @if (interviews().length === 0 && !loading()) {
+      <div class="empty-state glass-card">
+        <span class="empty-icon">🎯</span>
+        <h3>No interviews yet</h3>
+        <p>Start your first interview to track your progress here.</p>
+        <a routerLink="/interview/new" class="btn btn-primary">Start Interview</a>
+      </div>
+    } @else {
+      <div class="interview-list">
+        @for (interview of interviews(); track interview.id) {
+          <div class="interview-card glass-card">
+
+            <!-- Type icon -->
+            <div class="interview-type-icon">
+              {{ getTypeIcon(interview.type) }}
+            </div>
+
+            <!-- Info -->
+            <div class="interview-info">
+              <div class="interview-title">
+                {{ interview.type }} Round
+                <span class="interview-mode">{{ getModeLabel(interview.mode) }}</span>
+              </div>
+              <div class="interview-meta">
+                <span>{{ interview.timeLimitMin }} min</span>
+                <span>·</span>
+                @if (interview.scheduledAt) {
+                  <span>Scheduled: {{ interview.scheduledAt | date:'MMM d, h:mm a' }}</span>
+                } @else {
+                  <span>{{ interview.createdAt | date:'MMM d, yyyy' }}</span>
+                }
+              </div>
+            </div>
+
+            <!-- Status badge -->
+            <span class="badge badge-{{ interview.status.toLowerCase() === 'completed' ? 'done' : interview.status.toLowerCase() === 'scheduled' ? 'pending' : 'active' }}">
+              {{ interview.status }}
+            </span>
+
+            <!-- Actions -->
+            <div class="interview-actions">
+              @if (interview.status === 'COMPLETED') {
+                <a [routerLink]="['/report', interview.id]" class="btn btn-secondary btn-sm">
+                  View Report
+                </a>
+              } @else if (interview.status === 'SCHEDULED') {
+                <a [routerLink]="['/interview', interview.id]" class="btn btn-primary btn-sm">
+                  Start
+                </a>
+              }
+            </div>
+
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ── Recommendations ────────────────────────────────────── -->
+  <section class="recommendations-section">
+    <h2>Practice Recommendations</h2>
+    <div class="rec-grid">
+      <div class="rec-card glass-card">
+        <span class="rec-icon">🔥</span>
+        <div class="rec-content">
+          <strong>System Design: URL Shortener</strong>
+          <p>High-frequency interview question — practice distributed caching and DB sharding</p>
+          <span class="badge badge-medium">MEDIUM</span>
+        </div>
+        <a routerLink="/interview/new" class="btn btn-ghost btn-sm">Practice →</a>
+      </div>
+      <div class="rec-card glass-card">
+        <span class="rec-icon">💡</span>
+        <div class="rec-content">
+          <strong>Java: LRU Cache Implementation</strong>
+          <p>Commonly asked at FAANG — combines linked list and hash map</p>
+          <span class="badge badge-medium">MEDIUM</span>
+        </div>
+        <a routerLink="/interview/new" class="btn btn-ghost btn-sm">Practice →</a>
+      </div>
+      <div class="rec-card glass-card">
+        <span class="rec-icon">⚡</span>
+        <div class="rec-content">
+          <strong>Spring Boot: Rate Limiter</strong>
+          <p>Practical backend engineering question using Redis token bucket</p>
+          <span class="badge badge-hard">HARD</span>
+        </div>
+        <a routerLink="/interview/new" class="btn btn-ghost btn-sm">Practice →</a>
+      </div>
+    </div>
+  </section>
+
+</div>

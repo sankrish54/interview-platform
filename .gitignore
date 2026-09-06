@@ -1,0 +1,61 @@
+# ── Java / Maven ─────────────────────────────────────────────
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+!*.tar.gz.sha1
+!*-sources.jar
+!*-javadoc.jar
+.mvn/wrapper/maven-wrapper.jar
+.flattened-pom.xml
+
+# ── Spring Boot ───────────────────────────────────────────────
+/backend/*/target/
+application-local.yml
+application-local.properties
+
+# ── Node.js / Angular ─────────────────────────────────────────
+node_modules/
+dist/
+.angular/cache/
+mock-interview-frontend/.angular/
+mock-interview-frontend/node_modules/
+mock-interview-frontend/dist/
+
+# ── Environment / Secrets ─────────────────────────────────────
+.env
+.env.local
+.env.*.local
+secrets.yml
+*.key
+*.pem
+
+# ── IDE & OS ──────────────────────────────────────────────────
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.project
+.classpath
+.settings/
+
+# ── Logs ──────────────────────────────────────────────────────
+*.log
+logs/
+/tmp/
+
+# ── Docker override (keep docker-compose.yml, ignore overrides)
+docker-compose.override.yml
+
+# ── Test reports ──────────────────────────────────────────────
+/backend/*/surefire-reports/
+/backend/*/failsafe-reports/
+coverage/
+.nyc_output/

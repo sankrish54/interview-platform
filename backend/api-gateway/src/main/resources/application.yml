@@ -1,0 +1,112 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      # Global CORS — applies to all routes before Spring Security
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - "http://localhost:4200"
+              - "https://*.interviewai.dev"
+            allowedMethods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+            allowedHeaders: ["*"]
+            allowCredentials: true
+            maxAge: 3600
+
+      routes:
+        # ── Auth Service ─────────────────────────────────────────
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: auth-cb
+                fallbackUri: forward:/fallback/auth
+
+        # ── Interview Service ────────────────────────────────────
+        - id: interview-service
+          uri: ${INTERVIEW_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/interviews/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: interview-cb
+                fallbackUri: forward:/fallback/service
+
+        # ── Session Service (REST) ───────────────────────────────
+        - id: session-service-rest
+          uri: ${SESSION_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/sessions/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: session-cb
+                fallbackUri: forward:/fallback/service
+
+        # ── Session Service (WebSocket) ──────────────────────────
+        # WebSocket upgrade must NOT have StripPrefix or CircuitBreaker
+        - id: session-service-ws
+          uri: ${SESSION_SERVICE_WS_URL:ws://localhost:8083}
+          predicates:
+            - Path=/ws/**
+
+        # ── Scoring Service ──────────────────────────────────────
+        - id: scoring-service
+          uri: ${SCORING_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/scoring/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: scoring-cb
+                fallbackUri: forward:/fallback/service
+
+        # ── Reporting Service ────────────────────────────────────
+        - id: reporting-service
+          uri: ${REPORTING_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/reports/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: reporting-cb
+                fallbackUri: forward:/fallback/service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, gateway
+  endpoint:
+    health:
+      show-details: always
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        waitDurationInOpenState: 10s
+        failureRateThreshold: 50
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.interviewai: DEBUG

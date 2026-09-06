@@ -1,0 +1,101 @@
+<div class="page">
+  <header class="page-header">
+    <a routerLink="/dashboard" class="back">← Dashboard</a>
+    <div class="header-row">
+      <div>
+        <h1>📄 Question Bank — PDF Upload</h1>
+        <p>Upload any PDF with interview Q&amp;A pairs. AI extracts all questions and adds them to the global bank used in every interview session.</p>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num">{{ totalCount() }}</span>
+        <span class="stat-lbl">PDF questions in bank</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Drop zone -->
+  <div class="dropzone" [class.active]="dragOver()" [class.uploading]="uploading()"
+       (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)">
+    @if (!uploading()) {
+      <label for="pdf-file" class="drop-label">
+        <span class="drop-icon">📂</span>
+        <span class="drop-title">Drag &amp; drop PDF here</span>
+        <span class="drop-sub">or click to browse · PDF only · max 20 MB</span>
+        <input id="pdf-file" type="file" accept=".pdf" hidden (change)="onFileSelected($event)">
+        <span class="pick-btn">Choose PDF</span>
+      </label>
+    } @else {
+      <div class="progress-wrap">
+        <div class="spinner"></div>
+        <p class="prog-label">
+          @if (uploadPct() < 65) { ⬆️ Uploading… {{ uploadPct() }}% }
+          @else { 🤖 AI extracting questions — this takes 15–30s… }
+        </p>
+        <div class="prog-bar"><div class="prog-fill" [style.width.%]="uploadPct()"></div></div>
+      </div>
+    }
+  </div>
+
+  <!-- Error -->
+  @if (error()) {
+    <div class="banner err">❌ {{ error() }}</div>
+  }
+
+  <!-- Success / warning -->
+  @if (result() && !uploading()) {
+    <div class="banner" [class.ok]="result().status==='success'" [class.warn]="result().status==='warning'">
+      {{ result().status === 'success' ? '✅' : '⚠️' }} {{ result().message }}
+    </div>
+  }
+
+  <!-- Extracted preview -->
+  @if (preview().length > 0) {
+    <section>
+      <h2 class="sec-title">📋 Extracted Questions Preview</h2>
+      <div class="grid">
+        @for (q of preview(); track q.id) {
+          <div class="qcard">
+            <div class="qcard-top">
+              <span>{{ q.questionType === 'CODING' ? '💻' : '📝' }}</span>
+              <span class="badge" [class]="diffClass(q.difficulty)">{{ q.difficulty }}</span>
+              <span class="badge cat">{{ q.category }}</span>
+            </div>
+            <p class="qtitle">{{ q.title }}</p>
+            @if (q.tags) {
+              <div class="tags">
+                @for (t of q.tags.split(','); track t) {
+                  <span class="tag">{{ t.trim() }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Uploaded PDFs -->
+  <section>
+    <h2 class="sec-title">📚 PDFs in Bank</h2>
+    @if (loadingSrc()) {
+      <p class="muted">Loading…</p>
+    } @else if (sources().length === 0) {
+      <div class="empty">No PDFs uploaded yet. Add your first PDF above.</div>
+    } @else {
+      <div class="sources">
+        @for (src of sources(); track src.filename) {
+          <div class="src-row">
+            <div class="src-info">
+              <span class="src-icon">📄</span>
+              <div>
+                <p class="src-name">{{ src.filename }}</p>
+                <p class="src-cnt">{{ src.count }} questions extracted</p>
+              </div>
+            </div>
+            <button class="del-btn" (click)="deleteSource(src.filename)">🗑 Remove</button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>

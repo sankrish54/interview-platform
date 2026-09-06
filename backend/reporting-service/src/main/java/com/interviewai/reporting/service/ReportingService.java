@@ -1,0 +1,100 @@
+package com.interviewai.reporting.service;
+
+import com.interviewai.reporting.dto.ReportDtos.*;
+import com.interviewai.reporting.entity.Report;
+import com.interviewai.reporting.repository.ReportRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ReportingService {
+
+    private final ReportRepository reportRepo;
+
+    /**
+     * Aggregates scores, transcript highlights, and code submission
+     * into a persisted Report entity.
+     */
+    @Transactional
+    public Report generateReport(GenerateReportRequest req) {
+        double totalScore = req.scores().stream()
+            .mapToDouble(s -> s.value() * s.weight())
+            .sum();
+        double roundedTotal = Math.round(totalScore * 10.0) / 10.0;
+
+        Report report = Report.builder()
+            .sessionId(req.sessionId())
+            .candidateId(req.candidateId())   // BUG FIX: was never set
+            .totalScore(roundedTotal)
+            .summary(req.summary())
+            .recommendations(req.recommendations())
+            .build();
+
+        Report saved = reportRepo.save(report);
+        log.info("Generated report {} for session {}, score={}",
+            saved.getId(), req.sessionId(), roundedTotal);
+        return saved;
+    }
+
+    @Transactional(readOnly = true)
+    public Report getBySessionId(UUID sessionId) {
+        return reportRepo.findBySessionId(sessionId)
+            .orElseThrow(() -> new IllegalArgumentException("Report not found for session: " + sessionId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Report> getForCandidate(UUID candidateId) {
+        return reportRepo.findTop50ByCandidateIdOrderByCreatedAtDesc(candidateId);
+    }
+
+    /**
+     * Dashboard stats: average score, improvement trend, streak
+     */
+    @Transactional(readOnly = true)
+    public DashboardStatsResponse getDashboardStats(UUID candidateId) {
+        List<Report> reports = getForCandidate(candidateId);
+        if (reports.isEmpty()) {
+            return new DashboardStatsResponse(0, 0, 0.0, 0.0, 0);
+        }
+
+        double avg = reports.stream().mapToDouble(Report::getTotalScore).average().orElse(0.0);
+
+        // Improvement: compare last 3 vs previous 3
+        double improvement = 0.0;
+        if (reports.size() >= 2) {
+            double recent = reports.subList(0, Math.min(3, reports.size()))
+                .stream().mapToDouble(Report::getTotalScore).average().orElse(avg);
+            double earlier = reports.subList(Math.min(3, reports.size()), Math.min(6, reports.size()))
+                .stream().mapToDouble(Report::getTotalScore).average().orElse(avg);
+            improvement = recent - earlier;
+        }
+
+        return new DashboardStatsResponse(
+            reports.size(),
+            reports.size(), // simplified: all reports are for completed sessions
+            Math.round(avg * 10.0) / 10.0,
+            Math.round(improvement * 10.0) / 10.0,
+            calculateStreak(reports)
+        );
+    }
+
+    private int calculateStreak(List<Report> reports) {
+        if (reports.isEmpty()) return 0;
+        // Simplified streak: count consecutive days with at least one session
+        int streak = 1;
+        for (int i = 0; i < reports.size() - 1; i++) {
+            long diffMs = reports.get(i).getCreatedAt().toEpochMilli()
+                - reports.get(i + 1).getCreatedAt().toEpochMilli();
+            if (diffMs < 86_400_000 * 2) streak++; // within 2 days
+            else break;
+        }
+        return streak;
+    }
+}

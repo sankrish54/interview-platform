@@ -1,0 +1,68 @@
+.page { min-height:100vh; background:#020617; padding:28px; display:flex; flex-direction:column; gap:24px; max-width:900px; margin:0 auto; color:#e2e8f0; }
+
+/* Header */
+.back { color:#64748b; font-size:13px; text-decoration:none; }
+.back:hover { color:#94a3b8; }
+.page-header { display:flex; flex-direction:column; gap:12px; }
+.header-row { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+h1 { font-size:22px; font-weight:700; margin:0 0 4px; }
+.page-header p { font-size:13px; color:#64748b; margin:0; max-width:560px; }
+.stat-box { background:rgba(99,102,241,.1); border:1px solid rgba(99,102,241,.3); border-radius:12px; padding:12px 20px; display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.stat-num { font-size:28px; font-weight:800; color:#a5b4fc; }
+.stat-lbl { font-size:11px; color:#64748b; }
+
+/* Dropzone */
+.dropzone { border:2px dashed rgba(99,102,241,.35); border-radius:16px; background:rgba(99,102,241,.04); transition:all .2s; cursor:pointer; min-height:180px; display:flex; align-items:center; justify-content:center; }
+.dropzone.active { border-color:#6366f1; background:rgba(99,102,241,.12); }
+.dropzone.uploading { cursor:default; }
+.drop-label { display:flex; flex-direction:column; align-items:center; gap:10px; padding:40px; text-align:center; cursor:pointer; width:100%; }
+.drop-icon  { font-size:44px; }
+.drop-title { font-size:16px; font-weight:600; }
+.drop-sub   { font-size:13px; color:#64748b; }
+.pick-btn   { padding:10px 24px; background:#6366f1; color:#fff; border-radius:8px; font-size:13px; font-weight:600; margin-top:6px; }
+.pick-btn:hover { background:#4f46e5; }
+
+/* Progress */
+.progress-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; width:100%; padding:32px; }
+.spinner { width:38px; height:38px; border:3px solid rgba(99,102,241,.2); border-top-color:#6366f1; border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.prog-label { font-size:13px; color:#94a3b8; }
+.prog-bar   { width:100%; max-width:300px; height:6px; background:rgba(255,255,255,.07); border-radius:3px; overflow:hidden; }
+.prog-fill  { height:100%; background:linear-gradient(90deg,#6366f1,#8b5cf6); transition:width .3s ease; }
+
+/* Banners */
+.banner { padding:12px 18px; border-radius:10px; font-size:13px; font-weight:500; }
+.ok   { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
+.warn { background:rgba(245,158,11,.12);  border:1px solid rgba(245,158,11,.3);  color:#fcd34d; }
+.err  { background:rgba(239,68,68,.12);   border:1px solid rgba(239,68,68,.3);   color:#fca5a5; }
+
+/* Section */
+.sec-title { font-size:15px; font-weight:700; color:#e2e8f0; margin:0 0 12px; }
+
+/* Question grid */
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+.qcard { background:#0f172a; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+.qcard-top { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.qtitle { font-size:12.5px; color:#cbd5e1; margin:0; line-height:1.5; }
+.tags  { display:flex; flex-wrap:wrap; gap:4px; }
+.tag   { font-size:10px; padding:2px 7px; background:rgba(99,102,241,.12); color:#818cf8; border-radius:4px; }
+
+/* Badges */
+.badge { font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; text-transform:uppercase; }
+.easy   { background:rgba(16,185,129,.15); color:#34d399; }
+.medium { background:rgba(245,158,11,.15);  color:#fbbf24; }
+.hard   { background:rgba(239,68,68,.15);   color:#f87171; }
+.cat    { background:rgba(99,102,241,.15);  color:#a5b4fc; }
+
+/* Sources */
+.sources { display:flex; flex-direction:column; gap:10px; }
+.src-row { display:flex; align-items:center; justify-content:space-between; background:#0f172a; border:1px solid rgba(255,255,255,.07); border-radius:10px; padding:14px 18px; }
+.src-info { display:flex; align-items:center; gap:12px; }
+.src-icon { font-size:24px; }
+.src-name { font-size:13px; font-weight:600; margin:0 0 2px; }
+.src-cnt  { font-size:12px; color:#64748b; margin:0; }
+.del-btn  { padding:6px 14px; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); color:#f87171; border-radius:8px; font-size:12px; cursor:pointer; }
+.del-btn:hover { background:rgba(239,68,68,.2); }
+
+.empty { color:#475569; font-size:13px; text-align:center; padding:32px; }
+.muted { color:#475569; font-size:13px; }

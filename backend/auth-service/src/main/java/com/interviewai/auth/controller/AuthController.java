@@ -1,0 +1,60 @@
+package com.interviewai.auth.controller;
+
+import com.interviewai.auth.dto.AuthDtos.*;
+import com.interviewai.auth.security.JwtTokenProvider;
+import com.interviewai.auth.service.AuthService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+    private final JwtTokenProvider jwtTokenProvider;
+
+    @PostMapping("/register")
+    public ResponseEntity<ApiResponse<TokenResponse>> register(@Valid @RequestBody RegisterRequest req) {
+        TokenResponse tokens = authService.register(req);
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(ApiResponse.ok("Registered successfully", tokens));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<TokenResponse>> login(@Valid @RequestBody LoginRequest req) {
+        TokenResponse tokens = authService.login(req);
+        return ResponseEntity.ok(ApiResponse.ok("Login successful", tokens));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<UserResponse>> getMe(@AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(ApiResponse.ok(authService.getMe(userId)));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshRequest req) {
+        // Validate refresh token, issue new pair
+        if (!jwtTokenProvider.validateToken(req.getRefreshToken())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error("Invalid or expired refresh token"));
+        }
+        String userId = jwtTokenProvider.getUserId(req.getRefreshToken()).toString();
+        UserResponse user = authService.getMe(userId);
+        // Re-issue tokens
+        TokenResponse tokens = new TokenResponse(
+            jwtTokenProvider.generateAccessToken(
+                java.util.UUID.fromString(user.id()),
+                user.email(),
+                user.role()
+            ),
+            req.getRefreshToken(),  // reuse refresh token until near-expiry
+            jwtTokenProvider.getExpirationMs()
+        );
+        return ResponseEntity.ok(ApiResponse.ok("Token refreshed", tokens));
+    }
+}

@@ -1,0 +1,313 @@
+<div class="report-page">
+
+  <!-- ── Loading ────────────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="report-loading">
+      <div class="loading-spinner"></div>
+      <p>Generating your interview report...</p>
+    </div>
+  }
+
+  <!-- ── Demo / API Error banners ──────────────────────────── -->
+  @if (!loading() && isDemo()) {
+    <div class="demo-banner">
+      🎯 <strong>Demo Report</strong> — Start an interview and finish it to see your real AI-generated scores here.
+    </div>
+  }
+  @if (!loading() && apiError() && !isDemo()) {
+    <div class="api-error-banner">
+      ⚠️ Could not load report from backend. Showing fallback data.
+      <button class="btn-retry" (click)="retryLoad()">Retry</button>
+    </div>
+  }
+
+  @if (!loading() && report()) {
+    <!-- ── Header ─────────────────────────────────────────────── -->
+    <div class="report-header animate-fade-in">
+      <div class="header-left">
+        <a routerLink="/dashboard" class="back-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Dashboard
+        </a>
+        <h1>Interview <span class="gradient-text">Analysis Report</span></h1>
+        <p class="report-date">{{ report()!.createdAt | date:'MMMM d, yyyy · h:mm a' }}</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" (click)="printReport()" id="print-report-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+            <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/>
+          </svg>
+          Export PDF
+        </button>
+        <a routerLink="/interview/new" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+          </svg>
+          Practice Again
+        </a>
+      </div>
+    </div>
+
+    <!-- ── Score hero ──────────────────────────────────────────── -->
+    <div class="score-hero glass-card animate-fade-in">
+      <div class="hero-score">
+        <div class="score-ring-wrapper">
+          <svg class="score-ring" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+            <circle cx="60" cy="60" r="50" fill="none"
+              stroke="url(#scoreGrad)"
+              stroke-width="10"
+              stroke-linecap="round"
+              [attr.stroke-dasharray]="(314 * report()!.totalScore / 100) + ' 314'"
+              transform="rotate(-90 60 60)"/>
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#7c3aed"/>
+                <stop offset="100%" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="score-center">
+            <span class="score-number">{{ report()!.totalScore | number:'1.0-0' }}</span>
+            <span class="score-max">/100</span>
+          </div>
+        </div>
+        <div class="score-label">Overall Score</div>
+      </div>
+
+      <div class="hero-details">
+        <p class="hero-summary">{{ report()!.summary }}</p>
+        <div class="hero-tags">
+          @for (rec of ((report()!.recommendations ?? []).slice(0, 2)); track $index) {
+            <div class="rec-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              {{ rec }}
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Tabs ────────────────────────────────────────────────── -->
+    <div class="report-tabs" role="tablist">
+      <button class="tab-btn" [class.active]="activeTab() === 'overview'"
+        (click)="activeTab.set('overview'); initCharts()" role="tab" id="tab-overview">
+        📊 Overview
+      </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'transcript'"
+        (click)="activeTab.set('transcript')" role="tab" id="tab-transcript">
+        📝 Transcript
+      </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'code'"
+        (click)="activeTab.set('code')" role="tab" id="tab-code">
+        💻 Code Review
+      </button>
+    </div>
+
+    <!-- ── Tab: Overview ────────────────────────────────────────── -->
+    @if (activeTab() === 'overview') {
+      <div class="tab-content animate-fade-in">
+
+        <div class="overview-grid">
+
+          <!-- Radar chart -->
+          <div class="glass-card chart-card">
+            <h3 class="card-title">Skill Radar</h3>
+            <div class="radar-wrapper">
+              <canvas #radarCanvas></canvas>
+            </div>
+          </div>
+
+          <!-- Score breakdown -->
+          <div class="glass-card chart-card">
+            <h3 class="card-title">Score Breakdown</h3>
+            <div class="bar-wrapper">
+              <canvas #barCanvas></canvas>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Metric table -->
+        <div class="glass-card metrics-table-card">
+          <h3 class="card-title">Detailed Metrics</h3>
+          <div class="metrics-table">
+            <div class="metrics-head">
+              <span>Metric</span>
+              <span>Score</span>
+              <span>Weight</span>
+              <span>Weighted</span>
+              <span>Notes</span>
+            </div>
+            @for (score of report()!.scores; track score.id) {
+              <div class="metric-row" [class]="getScoreClass(score.value)">
+                <span class="metric-name">{{ metricLabels[score.metric] }}</span>
+                <div class="metric-score-bar">
+                  <div class="bar-track">
+                    <div class="bar-fill" [style.width.%]="score.value"></div>
+                  </div>
+                  <span class="metric-value">{{ score.value }}</span>
+                </div>
+                <span class="metric-weight">×{{ (score.weight * 100) | number:'1.0-0' }}%</span>
+                <span class="metric-weighted">{{ getWeightedScore(score) }}</span>
+                <span class="metric-notes">{{ score.notes }}</span>
+              </div>
+            }
+            <div class="metric-total">
+              <span>Total Score</span>
+              <span></span>
+              <span></span>
+              <span class="total-value">{{ report()!.totalScore | number:'1.1-1' }}</span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="glass-card recs-card">
+          <h3 class="card-title">💡 Recommendations</h3>
+          <div class="recs-list">
+            @for (rec of (report()!.recommendations ?? []); track $index; let i = $index) {
+              <div class="rec-item">
+                <span class="rec-number">{{ i + 1 }}</span>
+                <span>{{ rec }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+      </div>
+    }
+
+    <!-- ── Tab: Transcript ───────────────────────────────────────── -->
+    @if (activeTab() === 'transcript') {
+      <div class="tab-content animate-fade-in">
+        <div class="glass-card transcript-card">
+          <h3 class="card-title">Session Transcript</h3>
+          <div class="transcript-list">
+            @for (entry of report()!.transcriptHighlights; track entry.id) {
+              <div class="transcript-entry" [class.candidate]="entry.speaker === 'CANDIDATE'" [class.interviewer]="entry.speaker !== 'CANDIDATE'">
+                <div class="entry-meta">
+                  <span class="entry-speaker" [class.is-candidate]="entry.speaker === 'CANDIDATE'">
+                    {{ entry.speaker === 'CANDIDATE' ? '🧑‍💻 You' : '🤖 Interviewer' }}
+                  </span>
+                  <span class="entry-time">{{ (entry.timestampMs / 1000 / 60) | number:'1.0-0' }}:{{ ((entry.timestampMs / 1000) % 60) | number:'2.0-0' }}</span>
+                </div>
+                <p class="entry-content">
+                  @for (word of entry.content.split(' '); track $index) {
+                    @if (entry.fillerWords && entry.fillerWords.includes(word.replace(',', '').replace('.', ''))) {
+                      <mark class="filler-word">{{ word }}</mark>
+                    } @else {
+                      {{ word }}
+                    }
+                    {{ ' ' }}
+                  }
+                </p>
+                @if (entry.fillerWords && entry.fillerWords.length > 0) {
+                  <div class="filler-note">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                    Filler: {{ entry.fillerWords.join(', ') }}
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ── Tab: Code Review ──────────────────────────────────────── -->
+    @if (activeTab() === 'code') {
+      <div class="tab-content animate-fade-in">
+        <div class="glass-card code-review-card">
+          <div class="code-review-header">
+            <h3 class="card-title">Code Submission Review</h3>
+            <div class="execution-badges">
+              <!-- Derive verdict from code_correctness score -->
+              @let codeScore = report()!.scores?.find(s => s.metric === 'code_correctness');
+              @if (codeScore && codeScore.value >= 80) {
+                <span class="badge badge-easy">✓ Strong Performance</span>
+              } @else if (codeScore && codeScore.value >= 60) {
+                <span class="badge badge-medium">~ Partial Credit</span>
+              } @else {
+                <span class="badge badge-hard">Needs Improvement</span>
+              }
+            </div>
+          </div>
+
+          <!-- Dynamic score summary from AI evaluation -->
+          <div class="code-metrics-grid">
+            @for (score of report()!.scores ?? []; track score.id) {
+              @if (score.metric === 'code_correctness' || score.metric === 'code_quality') {
+                <div class="code-metric-item">
+                  <div class="code-metric-label">{{ metricLabels[score.metric] }}</div>
+                  <div class="code-metric-bar">
+                    <div class="bar-fill-code" [style.width.%]="score.value" [class]="getScoreClass(score.value)"></div>
+                  </div>
+                  <div class="code-metric-score">{{ score.value }}/100</div>
+                  @if (score.notes) {
+                    <div class="code-metric-notes">{{ score.notes }}</div>
+                  }
+                </div>
+              }
+            }
+          </div>
+
+          <!-- Code quality and correctness feedback items -->
+          <div class="code-feedback">
+            @let qualityScore = report()!.scores?.find(s => s.metric === 'code_quality');
+            @let correctScore = report()!.scores?.find(s => s.metric === 'code_correctness');
+
+            @if (correctScore && correctScore.value >= 80) {
+              <div class="feedback-item positive">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Code correctness: {{ correctScore.value }}/100 — {{ correctScore.notes ?? 'Well done!' }}
+              </div>
+            } @else if (correctScore) {
+              <div class="feedback-item warning">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                Code correctness: {{ correctScore.value }}/100 — {{ correctScore.notes ?? 'Review your solution.' }}
+              </div>
+            }
+
+            @if (qualityScore && qualityScore.value >= 80) {
+              <div class="feedback-item positive">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Code quality: {{ qualityScore.value }}/100 — {{ qualityScore.notes ?? 'Clean, readable code.' }}
+              </div>
+            } @else if (qualityScore) {
+              <div class="feedback-item warning">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                Code quality: {{ qualityScore.value }}/100 — {{ qualityScore.notes ?? 'Consider refactoring.' }}
+              </div>
+            }
+
+            @if (isDemo()) {
+              <div class="feedback-item info">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                This is demo data. Your actual code submission and AI review will appear here after a real session.
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+  }
+</div>

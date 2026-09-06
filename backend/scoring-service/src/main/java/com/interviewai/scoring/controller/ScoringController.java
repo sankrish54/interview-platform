@@ -1,0 +1,226 @@
+package com.interviewai.scoring.controller;
+
+import com.interviewai.scoring.entity.Score;
+import com.interviewai.scoring.repository.ScoreRepository;
+import com.interviewai.scoring.service.OpenAiClient;
+import com.interviewai.scoring.service.PistonClient;
+import com.interviewai.scoring.service.ScoringService;
+import com.interviewai.scoring.service.QuestionGeneratorService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
+@Slf4j
+@RestController
+@RequestMapping("/scoring")
+@RequiredArgsConstructor
+public class ScoringController {
+
+    private final ScoringService scoringService;
+    private final ScoreRepository scoreRepo;
+    private final PistonClient pistonClient;
+    private final OpenAiClient openAiClient;
+    private final QuestionGeneratorService questionGeneratorService;
+
+    /**
+     * POST /scoring/execute
+     * Runs code against supplied test cases and returns per-case results.
+     * Used by both "Run" (visible cases only) and "Submit" (all cases).
+     */
+    @PostMapping("/execute")
+    public Mono<ResponseEntity<Map<String, Object>>> executeCode(
+        @RequestBody ExecuteRequest req
+    ) {
+        AtomicInteger passed = new AtomicInteger(0);
+        AtomicInteger total  = new AtomicInteger(0);
+
+        // Run first test case to check for security block before running all cases
+        // This avoids wasted work when code is rejected by the blacklist
+        return pistonClient.execute(req.code(), req.language(), "")
+            .flatMap(probe -> {
+                // If blocked, short-circuit immediately with 400 — don't run test cases
+                if ("Blocked".equalsIgnoreCase(probe.status())) {
+                    log.warn("Blocked code submission: {}", probe.stderr());
+                    return Mono.just(ResponseEntity
+                        .<Map<String, Object>>badRequest()
+                        .body(Map.of(
+                            "verdict",     "Blocked",
+                            "passed",      0,
+                            "total",       req.testCases().size(),
+                            "error",       probe.stderr(),
+                            "testResults", java.util.List.of()
+                        )));
+                }
+
+                // Safe code — run against all test cases
+                return Flux.fromIterable(req.testCases())
+                    .flatMapSequential(tc -> {
+                        total.incrementAndGet();
+                        return pistonClient.execute(req.code(), req.language(), tc.input())
+                            .map(result -> {
+                                String actualOut = result.stdout().trim();
+                                String expected  = (tc.expectedOutput() != null ? tc.expectedOutput() : "").trim();
+                                boolean pass     = actualOut.equals(expected);
+                                if (pass) passed.incrementAndGet();
+                                return Map.<String, Object>of(
+                                    "input",          tc.input(),
+                                    "expectedOutput", expected,
+                                    "actualOutput",   actualOut,
+                                    "stderr",         result.stderr(),
+                                    "passed",         pass,
+                                    "status",         pass ? "Accepted" : (result.isOk() ? "Wrong Answer" : result.status())
+                                );
+                            });
+                    })
+                    .collectList()
+                    .map(results -> {
+                        int p = passed.get();
+                        int t = total.get();
+                        String verdict = p == t ? "Accepted" : (p == 0 ? "Wrong Answer" : "Partial");
+                        return ResponseEntity.ok(Map.<String, Object>of(
+                            "verdict",     verdict,
+                            "passed",      p,
+                            "total",       t,
+                            "testResults", results
+                        ));
+                    });
+            });
+    }
+
+    /**
+     * POST /scoring/sessions/{sessionId}/score
+     * Called after a session ends to trigger the full AI scoring pipeline.
+     */
+    @PostMapping("/sessions/{sessionId}/score")
+    public ResponseEntity<Map<String, Object>> scoreSession(
+        @PathVariable UUID sessionId,
+        @RequestBody ScoreSessionRequest req
+    ) {
+        scoringService.scoreSession(
+            sessionId,
+            req.code(),
+            req.language(),
+            req.problemStatement(),
+            req.transcript(),
+            req.totalTimeMin(),
+            req.usedTimeMin()
+        ).subscribe(
+            scores -> log.info("Scored session {} — {} metrics", sessionId, scores.size()),
+            err    -> log.error("Scoring failed for {}: {}", sessionId, err.getMessage())
+        );
+
+        return ResponseEntity.accepted().body(Map.of(
+            "status",    "PROCESSING",
+            "sessionId", sessionId,
+            "message",   "Scoring pipeline started — results will be available shortly"
+        ));
+    }
+
+    /**
+     * GET /scoring/sessions/{sessionId}/scores
+     */
+    @GetMapping("/sessions/{sessionId}/scores")
+    public ResponseEntity<List<Score>> getScores(@PathVariable UUID sessionId) {
+        return ResponseEntity.ok(scoreRepo.findBySessionIdOrderByMetricAsc(sessionId));
+    }
+
+    /**
+     * GET /scoring/sessions/{sessionId}/total
+     */
+    @GetMapping("/sessions/{sessionId}/total")
+    public ResponseEntity<Map<String, Object>> getTotalScore(@PathVariable UUID sessionId) {
+        Double total = scoreRepo.computeTotalScore(sessionId);
+        return ResponseEntity.ok(Map.of(
+            "sessionId",  sessionId,
+            "totalScore", total != null ? Math.round(total * 10.0) / 10.0 : 0.0
+        ));
+    }
+
+    /**
+     * POST /scoring/chat
+     * Real-time AI interviewer chat powered by OpenAI.
+     * Called each time the candidate sends a message in the interview chat panel.
+     */
+    @PostMapping("/chat")
+    public Mono<ResponseEntity<Map<String, String>>> aiChat(
+        @RequestBody AiChatRequest req
+    ) {
+        return openAiClient.aiInterviewerChat(
+            req.questionTitle(),
+            req.questionDescription(),
+            req.questionType(),
+            req.candidateMessage(),
+            req.conversationHistory()
+        ).map(reply -> ResponseEntity.ok(Map.of("reply", reply)));
+    }
+
+    /**
+     * POST /scoring/generate-questions
+     * Dynamically generates fresh interview questions using Gemini AI.
+     * Every call produces UNIQUE questions tailored to topic + experience level.
+     *
+     * Request body:
+     *   { "topic": "JAVA_BACKEND", "experienceLevel": "MID", "interviewType": "JAVA_BACKEND", "count": 5 }
+     *
+     * Returns an array of Question objects matching the frontend Question interface.
+     */
+    @PostMapping("/generate-questions")
+    public Mono<ResponseEntity<Map<String, Object>>> generateQuestions(
+        @RequestBody GenerateQuestionsRequest req
+    ) {
+        int count = Math.min(Math.max(req.count(), 1), 8); // clamp 1-8 questions
+        return questionGeneratorService.generateQuestions(
+            req.topic(),
+            req.experienceLevel(),
+            req.interviewType(),
+            count
+        ).map(questions -> ResponseEntity.ok(Map.<String, Object>of(
+            "questions",   questions,
+            "count",       questions.size(),
+            "generated",   true,
+            "topic",       req.topic(),
+            "level",       req.experienceLevel()
+        )));
+    }
+
+    // ── Request records ────────────────────────────────────────────────
+    public record TestCase(String input, String expectedOutput) {}
+
+    public record ExecuteRequest(
+        String code,
+        String language,
+        List<TestCase> testCases
+    ) {}
+
+    public record ScoreSessionRequest(
+        String code,
+        String language,
+        String problemStatement,
+        String transcript,
+        int totalTimeMin,
+        int usedTimeMin
+    ) {}
+
+    public record AiChatRequest(
+        String questionTitle,
+        String questionDescription,
+        String questionType,
+        String candidateMessage,
+        String conversationHistory
+    ) {}
+
+    public record GenerateQuestionsRequest(
+        String topic,
+        String experienceLevel,
+        String interviewType,
+        int count
+    ) {}
+}
