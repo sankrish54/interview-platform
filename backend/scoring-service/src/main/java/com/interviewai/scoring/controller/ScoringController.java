@@ -1,14 +1,21 @@
 package com.interviewai.scoring.controller;
 
 import com.interviewai.scoring.entity.Score;
+import com.interviewai.scoring.ratelimit.RateLimited;
 import com.interviewai.scoring.repository.ScoreRepository;
 import com.interviewai.scoring.service.OpenAiClient;
 import com.interviewai.scoring.service.PistonClient;
 import com.interviewai.scoring.service.ScoringService;
 import com.interviewai.scoring.service.QuestionGeneratorService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -19,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
+@Validated
 @RestController
 @RequestMapping("/scoring")
 @RequiredArgsConstructor
@@ -34,10 +42,14 @@ public class ScoringController {
      * POST /scoring/execute
      * Runs code against supplied test cases and returns per-case results.
      * Used by both "Run" (visible cases only) and "Submit" (all cases).
+     *
+     * Rate limited: 10 executions/minute per user/IP (see CodeExecutionRateLimiter).
+     * Input validated: code ≤ 64KB, language must be a known value, testCases ≤ 20.
      */
+    @RateLimited
     @PostMapping("/execute")
     public Mono<ResponseEntity<Map<String, Object>>> executeCode(
-        @RequestBody ExecuteRequest req
+        @Valid @RequestBody ExecuteRequest req
     ) {
         AtomicInteger passed = new AtomicInteger(0);
         AtomicInteger total  = new AtomicInteger(0);
@@ -192,12 +204,29 @@ public class ScoringController {
     }
 
     // ── Request records ────────────────────────────────────────────────
-    public record TestCase(String input, String expectedOutput) {}
+
+    public record TestCase(
+        @Size(max = 4_096, message = "Test case input must not exceed 4096 characters")
+        String input,
+        @Size(max = 4_096, message = "Expected output must not exceed 4096 characters")
+        String expectedOutput
+    ) {}
 
     public record ExecuteRequest(
+        @NotBlank(message = "Code must not be blank")
+        @Size(max = 65_536, message = "Code must not exceed 64KB")
         String code,
+
+        @NotBlank(message = "Language must not be blank")
+        @Pattern(
+            regexp = "^(java|python|javascript|cpp|go|rust|typescript|kotlin|csharp)$",
+            message = "Language must be one of: java, python, javascript, cpp, go, rust, typescript, kotlin, csharp"
+        )
         String language,
-        List<TestCase> testCases
+
+        @NotNull(message = "testCases must not be null")
+        @Size(max = 20, message = "Cannot submit more than 20 test cases at once")
+        List<@Valid TestCase> testCases
     ) {}
 
     public record ScoreSessionRequest(

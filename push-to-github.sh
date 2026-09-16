@@ -97,12 +97,19 @@ if [ -z "$REPO_URL" ]; then
 else
   echo ""
   echo -e "${YELLOW}▶ Setting remote and pushing to GitHub...${NC}"
+  echo -e "${YELLOW}⚠ NOTE: Never embed tokens in URLs. Configure credentials via:${NC}"
+  echo -e "   ${CYAN}gh auth login${NC}              (GitHub CLI — recommended)"
+  echo -e "   ${CYAN}git credential-osxkeychain${NC} (macOS keychain)"
+  echo -e "   ${CYAN}git config credential.helper store${NC} (Linux — prompts once)"
+  echo ""
   git remote remove origin 2>/dev/null || true
-  git remote add origin "$REPO_URL"
+  # Use HTTPS URL without embedded token — Git credential helper will authenticate
+  CLEAN_URL=$(echo "$REPO_URL" | perl -pe 's|https://[^@]+@|https://|g')
+  git remote add origin "$CLEAN_URL"
   git push -u origin main
   echo ""
   echo -e "${GREEN}${BOLD}✅ Successfully pushed to GitHub!${NC}"
-  echo -e "   ${CYAN}${REPO_URL}${NC}"
+  echo -e "   ${CYAN}${CLEAN_URL}${NC}"
 fi
 
 echo ""

@@ -16,9 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtTokenProvider jwtTokenProvider;
+    private final UserRepository         userRepository;
+    private final PasswordEncoder        passwordEncoder;
+    private final JwtTokenProvider       jwtTokenProvider;
+    private final TokenBlacklistService  tokenBlacklistService;  // H-3: logout revocation
 
     @Transactional
     public TokenResponse register(RegisterRequest req) {
@@ -51,6 +52,23 @@ public class AuthService {
         return issueTokens(user);
     }
 
+    /**
+     * H-3: Logout — revokes the provided access token in Redis.
+     * Even though the JWT is cryptographically valid until expiry, any subsequent
+     * request bearing this token will be rejected by the JwtAuthFilter blacklist check.
+     */
+    public void logout(String accessToken) {
+        try {
+            String jti        = jwtTokenProvider.getJti(accessToken);
+            long   ttlSeconds = jwtTokenProvider.getRemainingTtlSeconds(accessToken);
+            tokenBlacklistService.revoke(jti, ttlSeconds);
+            log.info("Token revoked on logout: jti={}", jti);
+        } catch (Exception e) {
+            // Token may already be invalid — still treat logout as success
+            log.warn("Could not revoke token on logout (may be expired): {}", e.getMessage());
+        }
+    }
+
     private TokenResponse issueTokens(User user) {
         String accessToken  = jwtTokenProvider.generateAccessToken(user.getId(), user.getEmail(), user.getRole().name());
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getId());
@@ -75,3 +93,4 @@ public class AuthService {
         );
     }
 }
+

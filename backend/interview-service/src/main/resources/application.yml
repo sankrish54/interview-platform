@@ -27,7 +27,7 @@ spring:
     locations: classpath:db/migration
 
 jwt:
-  secret: ${JWT_SECRET:change-me-in-production-use-256-bit-minimum-secret-key}
+  secret: ${JWT_SECRET}
 
 # Internal service-to-service URLs (swap to k8s DNS in prod)
 session:

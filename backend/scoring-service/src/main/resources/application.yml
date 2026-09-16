@@ -40,7 +40,7 @@ piston:
   base-url: ${PISTON_BASE_URL:local}
 
 jwt:
-  secret: ${JWT_SECRET:change-me-in-production-use-256-bit-minimum-secret-key}
+  secret: ${JWT_SECRET}
 
 logging:
   level:

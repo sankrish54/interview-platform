@@ -36,6 +36,18 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(authService.getMe(userId)));
     }
 
+    /** H-3: Logout — blacklists the current access token so it cannot be reused. */
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(
+        @RequestHeader(value = "Authorization", required = false) String authHeader
+    ) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            authService.logout(token);
+        }
+        return ResponseEntity.ok(ApiResponse.ok("Logged out successfully", null));
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshRequest req) {
         // Validate refresh token, issue new pair
@@ -58,3 +70,4 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("Token refreshed", tokens));
     }
 }
+

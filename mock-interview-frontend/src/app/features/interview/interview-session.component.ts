@@ -2099,8 +2099,12 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   //      as upcoming questions (candidate is still on Q1)
   //   5. On failure: silently continue with static plan only
   private loadSession(): void {
-    const storedMins      = parseInt(sessionStorage.getItem('timeLimitMin')    ?? '45', 10);
-    const timeLimitMin    = isNaN(storedMins) ? 45 : storedMins;
+    // H-9: sessionStorage is used ONLY as an optimistic UI hint for the first render.
+    // The authoritative time limit comes from the backend session record (getSessionTimer).
+    // A user manipulating sessionStorage only affects their own local countdown display —
+    // the backend independently enforces the session deadline.
+    const storedMins      = parseInt(sessionStorage.getItem('timeLimitMin') ?? '45', 10);
+    const fallbackMins    = isNaN(storedMins) ? 45 : Math.min(storedMins, 120); // cap at 120 min
     const experienceLevel = sessionStorage.getItem('experienceLevel') ?? 'MID';
     const interviewType   = sessionStorage.getItem('interviewType')   ?? 'CODING';
     this.sessionInterviewType = interviewType; // store for TTS gate
@@ -2115,14 +2119,29 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     };
 
     // ── STEP 1: Static plan (instant) ──────────────────────────────────────
-    const staticPlan = buildSessionPlan(timeLimitMin, experienceLevel, interviewType);
+    const staticPlan = buildSessionPlan(fallbackMins, experienceLevel, interviewType);
     this.sessionPlan.set(staticPlan);
     this.loadQuestion(0);
 
-    // ── STEP 2: Start timer ─────────────────────────────────────────────────
+    // ── STEP 2: Start timer — backend is authoritative source of truth (H-9) ──
     this.interviewService.getSessionTimer(this.sessionId).subscribe({
-      next: (secs) => { this.secondsRemaining.set(secs > 0 ? secs : timeLimitMin * 60); this.startTimer(); },
-      error: ()    => { this.secondsRemaining.set(timeLimitMin * 60); this.startTimer(); }
+      next: (secs) => {
+        // Use backend-provided seconds as the authoritative time limit
+        const backendMins = secs > 0 ? Math.ceil(secs / 60) : fallbackMins;
+        this.secondsRemaining.set(secs > 0 ? secs : fallbackMins * 60);
+        // Rebuild plan with authoritative time if it differs from the fallback
+        if (Math.abs(backendMins - fallbackMins) > 1) {
+          const authoritative = buildSessionPlan(backendMins, experienceLevel, interviewType);
+          this.sessionPlan.set(authoritative);
+        }
+        this.startTimer();
+      },
+      error: () => {
+        // Backend unreachable — continue with sessionStorage fallback, log warning
+        console.warn('[H-9] Could not fetch authoritative session timer — using sessionStorage fallback');
+        this.secondsRemaining.set(fallbackMins * 60);
+        this.startTimer();
+      }
     });
 
     // If PEER mode: start countdown; if no one joins in 60s, auto-switch to AI

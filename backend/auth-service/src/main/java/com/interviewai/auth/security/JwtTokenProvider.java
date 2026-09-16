@@ -31,6 +31,7 @@ public class JwtTokenProvider {
 
     public String generateAccessToken(UUID userId, String email, String role) {
         return Jwts.builder()
+            .id(UUID.randomUUID().toString())   // jti — unique per token, required for blacklisting
             .subject(userId.toString())
             .claim("email", email)
             .claim("role", role)
@@ -42,6 +43,7 @@ public class JwtTokenProvider {
 
     public String generateRefreshToken(UUID userId) {
         return Jwts.builder()
+            .id(UUID.randomUUID().toString())   // jti — unique per token
             .subject(userId.toString())
             .claim("type", "refresh")
             .issuedAt(new Date())
@@ -72,6 +74,23 @@ public class JwtTokenProvider {
         return UUID.fromString(parseClaims(token).getSubject());
     }
 
+    /** Returns the jti (JWT ID) claim — used as the blacklist key on logout. */
+    public String getJti(String token) {
+        return parseClaims(token).getId();
+    }
+
+    /**
+     * Returns how many seconds remain before the token expires.
+     * Used to set the Redis TTL on the blacklist entry — avoids storing
+     * entries longer than necessary.
+     */
+    public long getRemainingTtlSeconds(String token) {
+        Date expiration = parseClaims(token).getExpiration();
+        long remainingMs = expiration.getTime() - System.currentTimeMillis();
+        return Math.max(0L, remainingMs / 1000);
+    }
+
     public long getExpirationMs() { return expirationMs; }
     public long getRefreshExpirationMs() { return refreshExpirationMs; }
 }
+
