@@ -20,16 +20,12 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-validation</artifactId></dependency>
-    <!-- WebClient (non-blocking HTTP for Judge0 + OpenAI) — exclude Netty so MVC Tomcat stays primary -->
+    <!-- WebClient (non-blocking HTTP for Judge0 + OpenAI)
+         reactor-netty is required for ReactorClientHttpConnector (H-7 timeouts).
+         Tomcat remains the servlet container; Netty is only used for outbound WebClient calls. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webflux</artifactId>
-      <exclusions>
-        <exclusion>
-          <groupId>org.springframework.boot</groupId>
-          <artifactId>spring-boot-starter-reactor-netty</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <!-- AOP needed for @Async and @Transactional on the persistence layer -->
     <dependency>
@@ -53,27 +49,21 @@
       <version>10.10.0</version>
     </dependency>
 
-        <!-- Apache PDFBox 3.0.3 — PDF text extraction (free, Apache-licensed) -->
+        <!-- Apache PDFBox 3.0.3 — PDF text extraction (downloaded from Maven Central) -->
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>3.0.3</version>
-            <scope>system</scope>
-            <systemPath>/Users/santhoshkrishnareddygudimetla/.m2/repository/org/apache/pdfbox/pdfbox/3.0.3/pdfbox-3.0.3.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox-io</artifactId>
             <version>3.0.3</version>
-            <scope>system</scope>
-            <systemPath>/Users/santhoshkrishnareddygudimetla/.m2/repository/org/apache/pdfbox/pdfbox-io/3.0.3/pdfbox-io-3.0.3.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>fontbox</artifactId>
             <version>3.0.3</version>
-            <scope>system</scope>
-            <systemPath>/Users/santhoshkrishnareddygudimetla/.m2/repository/org/apache/pdfbox/fontbox/3.0.3/fontbox-3.0.3.jar</systemPath>
         </dependency>
   </dependencies>
 
@@ -99,7 +89,6 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <configuration>
-          <includeSystemScope>true</includeSystemScope>
           <excludes>
             <exclude>
               <groupId>org.projectlombok</groupId>
