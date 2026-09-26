@@ -143,7 +143,7 @@
               <span>Weighted</span>
               <span>Notes</span>
             </div>
-            @for (score of report()!.scores; track score.id) {
+            @for (score of (report()!.scores ?? []); track score.id) {
               <div class="metric-row" [class]="getScoreClass(score.value)">
                 <span class="metric-name">{{ metricLabels[score.metric] }}</span>
                 <div class="metric-score-bar">
@@ -189,7 +189,7 @@
         <div class="glass-card transcript-card">
           <h3 class="card-title">Session Transcript</h3>
           <div class="transcript-list">
-            @for (entry of report()!.transcriptHighlights; track entry.id) {
+            @for (entry of (report()!.transcriptHighlights ?? []); track entry.id) {
               <div class="transcript-entry" [class.candidate]="entry.speaker === 'CANDIDATE'" [class.interviewer]="entry.speaker !== 'CANDIDATE'">
                 <div class="entry-meta">
                   <span class="entry-speaker" [class.is-candidate]="entry.speaker === 'CANDIDATE'">

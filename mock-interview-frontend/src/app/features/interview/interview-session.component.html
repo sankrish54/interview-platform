@@ -12,7 +12,7 @@
         <div class="question-info">
           <span class="q-counter">Q{{ questionIndex() + 1 }}/{{ sessionPlan().length }}</span>
           <span class="question-title">{{ question()!.title }}</span>
-          <span class="badge badge-{{ question()!.difficulty.toLowerCase() }}">{{ question()!.difficulty }}</span>
+          <span class="badge" [class.badge-easy]="question()!.difficulty === 'EASY'" [class.badge-medium]="question()!.difficulty === 'MEDIUM'" [class.badge-hard]="question()!.difficulty === 'HARD'">{{ question()!.difficulty }}</span>
           <span class="badge" [class.badge-coding]="question()!.questionType === 'CODING'"
                                [class.badge-theory]="question()!.questionType === 'THEORY'">
             {{ question()!.questionType === 'CODING' ? '💻 Coding' : '📝 Theory' }}
@@ -401,7 +401,7 @@
             <div class="theory-header">
               <span class="theory-icon">📝</span>
               <span class="theory-title">{{ question()!.title }}</span>
-              <span class="badge badge-{{ question()!.difficulty.toLowerCase() }}">{{ question()!.difficulty }}</span>
+              <span class="badge" [class.badge-easy]="question()!.difficulty === 'EASY'" [class.badge-medium]="question()!.difficulty === 'MEDIUM'" [class.badge-hard]="question()!.difficulty === 'HARD'">{{ question()!.difficulty }}</span>
             </div>
 
             @if (question()!.hints?.length) {
@@ -520,7 +520,7 @@
 
             <div class="question-content">
               <div class="question-meta">
-                <span class="badge badge-{{ question()!.difficulty.toLowerCase() }}">
+                <span class="badge" [class.badge-easy]="question()!.difficulty === 'EASY'" [class.badge-medium]="question()!.difficulty === 'MEDIUM'" [class.badge-hard]="question()!.difficulty === 'HARD'">
                   {{ question()!.difficulty }}
                 </span>
                 <span class="badge badge-coding">{{ question()!.category }}</span>
