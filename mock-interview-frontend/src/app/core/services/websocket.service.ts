@@ -1,13 +1,8 @@
 import { Injectable, OnDestroy, isDevMode, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Client, IFrame, IMessage } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 import { SessionEvent, ChatMessage } from '../models';
-
-// SockJS doesn't ship with proper ESM types — declare inline
-declare class SockJS {
-  constructor(url: string, _reserved?: any, options?: object);
-  close(): void;
-}
 
 /**
  * WebSocket service using STOMP over SockJS — matches the session-service backend.
@@ -26,8 +21,7 @@ export class WebSocketService implements OnDestroy {
   connect(sessionId: string, token: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.stompClient = new Client({
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        webSocketFactory: () => new (window as any).SockJS('/ws'),
+        webSocketFactory: () => new SockJS('/ws'),
         connectHeaders: { Authorization: `Bearer ${token}` },
         debug: isDevMode()
           ? (msg: string) => { if (!msg.startsWith('PING') && !msg.startsWith('PONG')) console.debug('[STOMP]', msg); }

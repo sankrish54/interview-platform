@@ -33,6 +33,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   codingCount = computed(() => this.interviews().filter(i => i.type === 'CODING').length);
   designCount = computed(() => this.interviews().filter(i => i.type === 'DESIGN').length);
 
+  /** Safely extracts the first word of the user's full name for the greeting. */
+  firstName(): string {
+    return this.auth.user()?.fullName?.split(' ')[0] ?? 'Engineer';
+  }
+
   constructor(public auth: AuthService, private interviewService: InterviewService) {}
 
   ngOnInit(): void {

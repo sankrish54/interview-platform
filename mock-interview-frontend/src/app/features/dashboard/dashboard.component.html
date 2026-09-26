@@ -21,7 +21,7 @@
     <div class="welcome-block">
       <h1>
         Welcome back,
-        <span class="gradient-text">{{ $any(auth.user()?.fullName?.split(' '))[0] ?? 'Engineer' }}</span> 👋
+        <span class="gradient-text">{{ firstName() }}</span> 👋
       </h1>
       <p>Ready for your next mock interview?
         @if (stats().streakDays > 0) {

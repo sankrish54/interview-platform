@@ -97,7 +97,11 @@ export class InterviewSetupComponent {
       error: (err) => {
         console.error('[Setup] Create interview error:', err);
         this.loading.set(false);
-        this.errorMsg.set(`Could not create interview: ${err?.error?.detail ?? err?.error?.errors ? JSON.stringify(err.error.errors) : err?.message ?? 'Server error'}`);
+        const detail = err?.error?.detail
+          ?? (err?.error?.errors ? JSON.stringify(err.error.errors) : null)
+          ?? err?.message
+          ?? 'Server error';
+        this.errorMsg.set(`Could not create interview: ${detail}`);
       }
     });
   }

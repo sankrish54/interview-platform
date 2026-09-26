@@ -85,6 +85,14 @@ export class AuthService {
   }
 
   logout(): void {
+    // Fire-and-forget: revoke the token server-side (H-3 JWT blacklist).
+    // Local cleanup always runs regardless of whether the backend call succeeds.
+    const token = this.getAccessToken();
+    if (token && token !== DEMO_TOKEN) {
+      this.http.post('/api/auth/logout', {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      }).subscribe({ error: () => { /* ignore — local logout still proceeds */ } });
+    }
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(USER_KEY);
