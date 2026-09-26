@@ -1,6 +1,7 @@
-import { Component, signal, OnInit, computed } from '@angular/core';
+import { Component, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
 
 @Component({
@@ -10,11 +11,12 @@ import { AuthService } from './core/services/auth.service';
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App implements OnInit {
+export class App implements OnInit, OnDestroy {
   readonly title = 'InterviewAI';
 
   /** Track current URL so isAuthPage() is always correct from the first render */
   private currentUrl = signal(window.location.pathname);
+  private routerSub?: Subscription;
 
   /** True whenever we're on an /auth/* route — hides sidebar */
   isAuthPage = computed(() => this.currentUrl().startsWith('/auth'));
@@ -23,11 +25,15 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     // Keep currentUrl in sync with Angular router
-    this.router.events.pipe(
+    this.routerSub = this.router.events.pipe(
       filter(e => e instanceof NavigationEnd)
     ).subscribe((e: NavigationEnd) => {
       this.currentUrl.set(e.urlAfterRedirects);
     });
+  }
+
+  ngOnDestroy(): void {
+    this.routerSub?.unsubscribe();
   }
 
   logout(): void {
