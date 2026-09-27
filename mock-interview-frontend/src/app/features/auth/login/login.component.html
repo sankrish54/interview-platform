@@ -7,6 +7,13 @@
 
   <div class="auth-container animate-fade-in">
 
+    <!-- Session expired banner -->
+    @if (sessionExpired()) {
+      <div class="session-expired-banner" role="alert">
+        ⏰ <strong>Session expired.</strong> Please log in again to continue.
+      </div>
+    }
+
     <!-- Logo -->
     <div class="auth-logo">
       <div class="auth-logo-icon">
