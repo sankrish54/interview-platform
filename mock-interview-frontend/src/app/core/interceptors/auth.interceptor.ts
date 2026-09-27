@@ -38,11 +38,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             return next(retryReq);
           }),
           catchError(refreshError => {
-            // Both tokens expired — clear local state and redirect with a clear message.
+            // Both tokens expired — clear ALL local auth state (localStorage + _user signal)
+            // via logoutLocal() so isAuthenticated() returns false immediately.
+            // This prevents guestGuard from bouncing back to /dashboard in a loop.
             console.warn('[AuthInterceptor] Session expired — redirecting to login.');
-            localStorage.removeItem('mip_access_token');
-            localStorage.removeItem('mip_refresh_token');
-            localStorage.removeItem('mip_user');
+            auth.logoutLocal();
             router.navigate(['/auth/login'], { queryParams: { sessionExpired: 'true' } });
             return throwError(() => refreshError);
           })

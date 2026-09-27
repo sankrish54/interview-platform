@@ -100,6 +100,21 @@ export class AuthService {
     this.router.navigate(['/auth/login']);
   }
 
+  /**
+   * Clears all local auth state WITHOUT any HTTP calls.
+   * Use from the auth interceptor when both tokens are already invalid —
+   * avoids a circular HTTP → interceptor → HTTP loop.
+   * Sets _user to null so isAuthenticated() immediately returns false,
+   * preventing guestGuard from bouncing back to /dashboard.
+   */
+  logoutLocal(): void {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+    localStorage.removeItem(USER_KEY);
+    this._user.set(null);
+  }
+
+
   getAccessToken(): string | null {
     return localStorage.getItem(TOKEN_KEY);
   }
