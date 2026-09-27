@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.UUID;
@@ -46,9 +48,16 @@ public class SessionController {
     /**
      * POST /sessions/{sessionId}/end
      * Marks a session as completed and clears its Redis timer.
+     * Only the candidate who owns the session may end it.
      */
     @PostMapping("/{sessionId}/end")
     public ResponseEntity<Session> endSession(@PathVariable UUID sessionId) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        Session session = sessionService.getSession(sessionId);
+        if (!session.getCandidateId().toString().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "You are not authorized to end this session");
+        }
         return ResponseEntity.ok(sessionService.endSession(sessionId));
     }
 

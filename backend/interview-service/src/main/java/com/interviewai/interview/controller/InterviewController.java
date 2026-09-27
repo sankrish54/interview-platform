@@ -8,7 +8,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,45 +24,56 @@ public class InterviewController {
 
     private final InterviewService interviewService;
 
-    /** Create a new interview session for the authenticated candidate */
+    /** Create a new interview session — requires ADMIN or CANDIDATE role */
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN') or hasRole('CANDIDATE')")
     public ResponseEntity<ApiResponse<InterviewResponse>> create(
-        @AuthenticationPrincipal String candidateId,
         @Valid @RequestBody CreateInterviewRequest req
     ) {
-        InterviewResponse resp = interviewService.create(UUID.fromString(candidateId), req);
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        InterviewResponse resp = interviewService.create(UUID.fromString(userId), req);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(resp));
     }
 
     /** List all interviews for the authenticated candidate (paginated) */
     @GetMapping
     public ResponseEntity<Page<InterviewResponse>> list(
-        @AuthenticationPrincipal String candidateId,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size
     ) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
         Page<InterviewResponse> resp = interviewService.listByCandidateId(
-            UUID.fromString(candidateId), PageRequest.of(page, size)
+            UUID.fromString(userId), PageRequest.of(page, size)
         );
         return ResponseEntity.ok(resp);
     }
 
-    /** Get a single interview by ID */
+    /** Get a single interview by ID — owner or ADMIN only */
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<InterviewResponse>> getOne(
         @PathVariable UUID id
     ) {
-        return ResponseEntity.ok(ApiResponse.ok(interviewService.getById(id)));
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String userId = auth.getName();
+        boolean isAdmin = auth.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        InterviewResponse interview = interviewService.getById(id);
+
+        if (!isAdmin && !interview.candidateId().toString().equals(userId)) {
+            throw new AccessDeniedException("Access denied: you do not own this interview");
+        }
+        return ResponseEntity.ok(ApiResponse.ok(interview));
     }
 
     /** Join an interview (sets status to IN_PROGRESS, creates session via session-service) */
     @PutMapping("/{id}/join")
     public ResponseEntity<ApiResponse<SessionResponse>> join(
         @PathVariable UUID id,
-        @AuthenticationPrincipal String userId,
         @RequestBody JoinRequest req,
         HttpServletRequest httpRequest
     ) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
         // Forward the JWT so session-service can authenticate the call
         String authHeader = httpRequest.getHeader("Authorization");
         String bearerToken = (authHeader != null && authHeader.startsWith("Bearer "))
@@ -68,9 +82,15 @@ public class InterviewController {
         return ResponseEntity.ok(ApiResponse.ok(session));
     }
 
-    /** Cancel an interview */
+    /** Cancel an interview — owner only */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> cancel(@PathVariable UUID id) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        InterviewResponse interview = interviewService.getById(id);
+
+        if (!interview.candidateId().toString().equals(userId)) {
+            throw new AccessDeniedException("Access denied: you do not own this interview");
+        }
         interviewService.cancel(id);
         return ResponseEntity.noContent().build();
     }

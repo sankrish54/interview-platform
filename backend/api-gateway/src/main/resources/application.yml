@@ -1,6 +1,10 @@
 server:
   port: 8080
 
+# JWT secret — same key used by all microservices (must match JWT_SECRET env var)
+jwt:
+  secret: ${JWT_SECRET}
+
 spring:
   application:
     name: api-gateway

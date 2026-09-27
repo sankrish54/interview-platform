@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -28,6 +29,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
@@ -45,22 +47,22 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Health check, WebSocket, and reactive scoring endpoints are public
-                // (Mono/Flux reactive responses don't propagate MVC SecurityContext)
-                .requestMatchers(
-                    "/actuator/health", "/actuator/**",
-                    "/ws/**", "/ws/info",
-                    "/scoring/chat",
-                    "/scoring/execute",
-                    "/scoring/generate-questions",  // AI question generation
-                    "/scoring/pdf/session-questions", // PDF questions for sessions
-                    "/scoring/pdf/questions",          // list bank
-                    "/scoring/pdf/sources",            // list PDFs
-                    "/scoring/pdf/upload"               // admin PDF upload
-                ).permitAll()
+                // Health check is public; all other actuator endpoints require ADMIN
+                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/actuator/**").hasRole("ADMIN")
+                // PDF upload requires ADMIN role (also enforced via @PreAuthorize in controller)
+                .requestMatchers("/scoring/pdf/upload").hasRole("ADMIN")
+                // All remaining scoring endpoints require at minimum an authenticated user
+                .requestMatchers("/scoring/**").authenticated()
                 .anyRequest().authenticated()
             )
-            .exceptionHandling(ex -> ex.authenticationEntryPoint((req, res, authEx) -> { try { res.setStatus(401); res.setContentType("application/json"); res.getWriter().write("{\"error\":\"Unauthorized\",\"status\":401}"); } catch(Exception ignored) {} }))
+            .exceptionHandling(ex -> ex.authenticationEntryPoint((req, res, authEx) -> {
+                try {
+                    res.setStatus(401);
+                    res.setContentType("application/json");
+                    res.getWriter().write("{\"error\":\"Unauthorized\",\"status\":401}");
+                } catch (Exception ignored) {}
+            }))
             .addFilterBefore(jwtFilter(), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -101,7 +103,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(List.of("http://localhost:4200", "https://*.interviewai.dev"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
         config.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
@@ -111,6 +112,7 @@ public class ScoringController {
      * POST /scoring/sessions/{sessionId}/score
      * Called after a session ends to trigger the full AI scoring pipeline.
      */
+    @PreAuthorize("hasRole('ADMIN') or hasRole('CANDIDATE')")
     @PostMapping("/sessions/{sessionId}/score")
     public ResponseEntity<Map<String, Object>> scoreSession(
         @PathVariable UUID sessionId,
