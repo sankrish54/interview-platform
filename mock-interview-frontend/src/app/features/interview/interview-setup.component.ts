@@ -85,7 +85,22 @@ export class InterviewSetupComponent {
               return;
             }
 
-            this.router.navigate(['/interview', sessionId]);
+            console.log('[Setup] Session created:', sessionId, '— navigating...');
+
+            // Navigate to session. .then() handles the case where a guard
+            // cancels the navigation (e.g. auth guard, route error) — without
+            // this, loading stays true forever if navigation is blocked.
+            this.router.navigate(['/interview', sessionId]).then(success => {
+              if (!success) {
+                // Angular router cancelled the navigation — fall back to hard redirect
+                console.warn('[Setup] router.navigate returned false — using hard redirect');
+                window.location.href = `/interview/${sessionId}`;
+              }
+            }).catch(navErr => {
+              console.error('[Setup] Navigation error:', navErr);
+              this.loading.set(false);
+              this.errorMsg.set('Navigation failed — please try again.');
+            });
           },
           error: (err) => {
             console.error('[Setup] Session start error:', err);
