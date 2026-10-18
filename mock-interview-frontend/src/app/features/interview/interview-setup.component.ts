@@ -117,6 +117,6 @@ export class InterviewSetupComponent {
     sessionStorage.setItem('experienceLevel', this.experienceLevel());
     sessionStorage.setItem('interviewType',   this.type());
     sessionStorage.setItem('interviewMode',   this.mode());
-    this.router.navigate(['/interview', 'demo']);
+    window.location.href = '/interview/demo';
   }
 }
