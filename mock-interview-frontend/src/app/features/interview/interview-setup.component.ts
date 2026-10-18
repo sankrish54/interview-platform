@@ -1,6 +1,5 @@
 import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Router } from '@angular/router';
 import { InterviewService } from '../../core/services/interview.service';
 import { InterviewMode, InterviewType } from '../../core/models';
 // Extended type — JAVA_BACKEND is frontend-only session type handled by question plan
@@ -44,7 +43,7 @@ export class InterviewSetupComponent {
 
   readonly timeOptions = [15, 30, 45, 60, 90];
 
-  constructor(private interviewService: InterviewService, private router: Router) {}
+  constructor(private interviewService: InterviewService) {}
 
   startInterview(): void {
     this.loading.set(true);
@@ -85,22 +84,13 @@ export class InterviewSetupComponent {
               return;
             }
 
-            console.log('[Setup] Session created:', sessionId, '— navigating...');
+            console.log('[Setup] Session created:', sessionId, '— navigating to session...');
 
-            // Navigate to session. .then() handles the case where a guard
-            // cancels the navigation (e.g. auth guard, route error) — without
-            // this, loading stays true forever if navigation is blocked.
-            this.router.navigate(['/interview', sessionId]).then(success => {
-              if (!success) {
-                // Angular router cancelled the navigation — fall back to hard redirect
-                console.warn('[Setup] router.navigate returned false — using hard redirect');
-                window.location.href = `/interview/${sessionId}`;
-              }
-            }).catch(navErr => {
-              console.error('[Setup] Navigation error:', navErr);
-              this.loading.set(false);
-              this.errorMsg.set('Navigation failed — please try again.');
-            });
+            // Use window.location.href instead of router.navigate() so the
+            // interview session component always loads fresh on a clean page.
+            // sessionStorage items (timeLimitMin, experienceLevel, etc.) were
+            // set above and survive the page reload. JWT is in localStorage.
+            window.location.href = `/interview/${sessionId}`;
           },
           error: (err) => {
             console.error('[Setup] Session start error:', err);
