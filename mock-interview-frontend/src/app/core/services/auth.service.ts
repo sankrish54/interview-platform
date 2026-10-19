@@ -28,9 +28,21 @@ export class AuthService {
 
   readonly user            = this._user.asReadonly();
   readonly loading         = this._loading.asReadonly();
-  readonly isAuthenticated = computed(() => this._user() !== null);
+  // isAuthenticated: true if _user signal has a value OR a token exists in localStorage.
+  // The second condition handles the race after window.location.href (page reload)
+  // where the token is in localStorage but fetchMe() hasn't populated _user yet.
+  readonly isAuthenticated = computed(() =>
+    this._user() !== null || !!localStorage.getItem(TOKEN_KEY)
+  );
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router) {
+    // If a token exists in localStorage on startup but _user is null,
+    // try to re-hydrate the user via fetchMe() in the background.
+    if (!this._user() && !!localStorage.getItem(TOKEN_KEY)
+        && localStorage.getItem(TOKEN_KEY) !== DEMO_TOKEN) {
+      this.fetchMe();
+    }
+  }
 
   /**
    * Register: if backend is unavailable, automatically fall back to demo mode

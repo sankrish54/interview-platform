@@ -13,9 +13,11 @@ export const authGuard: CanActivateFn = (route, state) => {
 };
 
 export const guestGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
+  const auth   = inject(AuthService);
   const router = inject(Router);
 
+  // isAuthenticated() now checks _user signal OR localStorage token,
+  // so this correctly blocks access to /auth/login when already logged in.
   if (!auth.isAuthenticated()) return true;
 
   router.navigate(['/dashboard']);
