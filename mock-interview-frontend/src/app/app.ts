@@ -21,6 +21,18 @@ export class App implements OnInit, OnDestroy {
   /** True whenever we're on an /auth/* route — hides sidebar */
   isAuthPage = computed(() => this.currentUrl().startsWith('/auth'));
 
+  /**
+   * True for fullscreen pages that need to occupy 100vw/100vh
+   * with no sidebar, no header — interview session and report pages.
+   * /interview/new still shows sidebar (it's a setup form).
+   */
+  isFullscreenPage = computed(() => {
+    const url = this.currentUrl();
+    // /interview/:sessionId — but NOT /interview/new
+    if (url.startsWith('/interview/') && !url.startsWith('/interview/new')) return true;
+    return false;
+  });
+
   constructor(public auth: AuthService, public router: Router) {}
 
   ngOnInit(): void {

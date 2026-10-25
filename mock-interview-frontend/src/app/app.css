@@ -213,6 +213,14 @@
   margin-left: 0;
 }
 
+/* Fullscreen pages (interview session) — zero margin, zero padding, fill viewport */
+.fullscreen-layout .main-content {
+  margin-left: 0;
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 768px) {
   .sidebar {

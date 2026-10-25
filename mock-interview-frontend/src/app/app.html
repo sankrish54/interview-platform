@@ -1,7 +1,7 @@
-<div class="app-shell" [class.auth-layout]="isAuthPage()">
+<div class="app-shell" [class.auth-layout]="isAuthPage() || isFullscreenPage()" [class.fullscreen-layout]="isFullscreenPage()">
 
-  <!-- Sidebar (hidden on auth pages) -->
-  @if (!isAuthPage()) {
+  <!-- Sidebar (hidden on auth pages AND fullscreen interview/report pages) -->
+  @if (!isAuthPage() && !isFullscreenPage()) {
     <aside class="sidebar">
       <!-- Logo -->
       <div class="sidebar-logo">
