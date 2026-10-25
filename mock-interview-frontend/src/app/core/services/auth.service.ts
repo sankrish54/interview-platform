@@ -28,21 +28,9 @@ export class AuthService {
 
   readonly user            = this._user.asReadonly();
   readonly loading         = this._loading.asReadonly();
-  // isAuthenticated: true if _user signal has a value OR a token exists in localStorage.
-  // The second condition handles the race after window.location.href (page reload)
-  // where the token is in localStorage but fetchMe() hasn't populated _user yet.
-  readonly isAuthenticated = computed(() =>
-    this._user() !== null || !!localStorage.getItem(TOKEN_KEY)
-  );
+  readonly isAuthenticated = computed(() => this._user() !== null);
 
-  constructor(private http: HttpClient, private router: Router) {
-    // If a token exists in localStorage on startup but _user is null,
-    // try to re-hydrate the user via fetchMe() in the background.
-    if (!this._user() && !!localStorage.getItem(TOKEN_KEY)
-        && localStorage.getItem(TOKEN_KEY) !== DEMO_TOKEN) {
-      this.fetchMe();
-    }
-  }
+  constructor(private http: HttpClient, private router: Router) {}
 
   /**
    * Register: if backend is unavailable, automatically fall back to demo mode
@@ -170,6 +158,27 @@ export class AuthService {
   private persistTokens(tokens: AuthTokens): void {
     localStorage.setItem(TOKEN_KEY,   tokens.accessToken);
     localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
+
+    // Decode the JWT payload synchronously to extract user info and
+    // persist it to USER_KEY immediately — no async fetchMe() race condition.
+    // JWT payload contains: sub (userId), email, role.
+    // This means loadUser() works on the next page load (e.g. after
+    // window.location.href causes a reload), so authGuard always passes.
+    try {
+      const payloadB64 = tokens.accessToken.split('.')[1];
+      const payload    = JSON.parse(atob(payloadB64));
+      const user: User = {
+        id:        payload.sub   ?? '',
+        email:     payload.email ?? '',
+        fullName:  payload.fullName ?? payload.name ?? payload.email ?? '',
+        role:      payload.role  ?? 'CANDIDATE',
+        createdAt: new Date().toISOString()
+      };
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      this._user.set(user);  // update signal immediately, before fetchMe() returns
+    } catch {
+      /* JWT decode failed — fetchMe() will still populate _user async */
+    }
   }
 
   private loadUser(): User | null {
