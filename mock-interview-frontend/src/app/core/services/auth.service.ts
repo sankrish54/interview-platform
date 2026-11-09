@@ -28,7 +28,14 @@ export class AuthService {
 
   readonly user            = this._user.asReadonly();
   readonly loading         = this._loading.asReadonly();
-  readonly isAuthenticated = computed(() => this._user() !== null || !!localStorage.getItem(TOKEN_KEY));
+  readonly isAuthenticated = computed(() => {
+    const user = this._user();
+    if (!user) return false;
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return false;
+    if (token === DEMO_TOKEN) return true;
+    return this.decodeJwt(token) !== null;
+  });
 
   constructor(private http: HttpClient, private router: Router) {}
 
@@ -162,6 +169,12 @@ export class AuthService {
       const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
       const pad = b64.padEnd(b64.length + (4 - (b64.length % 4)) % 4, '=');
       const payload = JSON.parse(atob(pad));
+
+      // Guard: check if the token has expired
+      if (payload.exp && payload.exp * 1000 <= Date.now()) {
+        return null;
+      }
+
       return {
         id:        payload.sub      ?? '',
         email:     payload.email    ?? '',
@@ -178,8 +191,6 @@ export class AuthService {
     localStorage.setItem(TOKEN_KEY,   tokens.accessToken);
     localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
 
-    // Decode the JWT payload synchronously to extract user info and
-    // persist it to USER_KEY immediately — no async fetchMe() race condition.
     const user = this.decodeJwt(tokens.accessToken);
     if (user) {
       localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -189,17 +200,19 @@ export class AuthService {
 
   private loadUser(): User | null {
     try {
-      const raw = localStorage.getItem(USER_KEY);
-      if (raw) return JSON.parse(raw);
       const token = localStorage.getItem(TOKEN_KEY);
-      if (token && token !== DEMO_TOKEN) {
-        const decoded = this.decodeJwt(token);
-        if (decoded) {
-          localStorage.setItem(USER_KEY, JSON.stringify(decoded));
-          return decoded;
-        }
+      if (!token) return null;
+      if (token === DEMO_TOKEN) {
+        const raw = localStorage.getItem(USER_KEY);
+        return raw ? JSON.parse(raw) : DEMO_USER;
       }
-      return null;
+      const decoded = this.decodeJwt(token);
+      if (!decoded) {
+        // Token is expired — clear local storage so stale credentials don't cause 401 loops
+        this.logoutLocal();
+        return null;
+      }
+      return decoded;
     } catch { return null; }
   }
 }

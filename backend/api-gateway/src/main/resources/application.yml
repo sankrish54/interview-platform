@@ -3,7 +3,7 @@ server:
 
 # JWT secret — same key used by all microservices (must match JWT_SECRET env var)
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:interview-ai-super-secret-jwt-key-change-in-prod-256bit}
 
 spring:
   application:

@@ -16,7 +16,7 @@ DB_URL="${SPRING_DATASOURCE_URL:-jdbc:postgresql://localhost:5432/mock_interview
 DB_USER="${SPRING_DATASOURCE_USERNAME:-mip_user}"
 DB_PASS="${SPRING_DATASOURCE_PASSWORD:-mip_password}"
 JWT_SECRET="${JWT_SECRET:-interview-ai-super-secret-jwt-key-change-in-prod-256bit}"
-GEMINI_KEY="${GEMINI_API_KEY:-AIzaSyDcfRCkvfqr7ELKwvBq-j86IJRtfn0IH_M}"
+export GEMINI_API_KEY="${GEMINI_API_KEY:-}"
 GEMINI_MODEL="${GEMINI_MODEL:-gemini-2.5-flash}"
 REDIS_HOST="${REDIS_HOST:-localhost}"
 REDIS_PORT="${REDIS_PORT:-6379}"
@@ -35,7 +35,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" ping &>/dev/null \
 # ── Step 2: Kill any leftover services ───────────────────────
 echo "▶ Cleaning up old processes..."
 pkill -9 -f "interviewai" 2>/dev/null || true
-for port in 8081 8082 8083 8084 8085; do
+for port in 8080 8081 8082 8083 8084 8085; do
   lsof -ti ":$port" 2>/dev/null | xargs kill -9 2>/dev/null || true
 done
 sleep 2
@@ -59,16 +59,24 @@ start_service() {
   echo "  PID=$! → logs: $LOGS/${name}.log"
 }
 
-# ── Step 3: Start all 5 services ─────────────────────────────
-start_service "auth"      "$BASE/backend/auth-service/target/auth-service-0.0.1-SNAPSHOT.jar"           8081
-start_service "interview" "$BASE/backend/interview-service/target/interview-service-0.0.1-SNAPSHOT.jar" 8082
-start_service "session"   "$BASE/backend/session-service/target/session-service-0.0.1-SNAPSHOT.jar"     8083 \
+# ── Step 3: Start all 6 services ─────────────────────────────
+start_service "auth"        "$BASE/backend/auth-service/target/auth-service-0.0.1-SNAPSHOT.jar"           8081
+start_service "interview"   "$BASE/backend/interview-service/target/interview-service-0.0.1-SNAPSHOT.jar" 8082
+start_service "session"     "$BASE/backend/session-service/target/session-service-0.0.1-SNAPSHOT.jar"     8083 \
   --spring.data.redis.host="$REDIS_HOST" \
   --spring.data.redis.port="$REDIS_PORT"
-start_service "scoring"   "$BASE/backend/scoring-service/target/scoring-service-0.0.1-SNAPSHOT.jar"     8084 \
-  --gemini.api-key="$GEMINI_KEY" \
+start_service "scoring"     "$BASE/backend/scoring-service/target/scoring-service-0.0.1-SNAPSHOT.jar"     8084 \
   --gemini.model="$GEMINI_MODEL"
-start_service "reporting" "$BASE/backend/reporting-service/target/reporting-service-0.0.1-SNAPSHOT.jar" 8085
+start_service "reporting"   "$BASE/backend/reporting-service/target/reporting-service-0.0.1-SNAPSHOT.jar" 8085
+
+# Gateway does not need DB connection
+echo "▶ Starting gateway on :8080..."
+"$JAVA" \
+  -jar "$BASE/backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar" \
+  --jwt.secret="$JWT_SECRET" \
+  --server.port=8080 \
+  > "$LOGS/gateway.log" 2>&1 &
+echo "  PID=$! → logs: $LOGS/gateway.log"
 
 # ── Step 4: Wait and health-check ────────────────────────────
 echo ""
@@ -78,7 +86,7 @@ sleep 35
 echo ""
 echo "─── Health Check ────────────────────────────────────────"
 ALL_OK=true
-for entry in "8081:auth" "8082:interview" "8083:session" "8084:scoring" "8085:reporting"; do
+for entry in "8080:gateway" "8081:auth" "8082:interview" "8083:session" "8084:scoring" "8085:reporting"; do
   port="${entry%%:*}"; name="${entry##*:}"
   code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 "http://localhost:$port/" 2>/dev/null)
   # Auth returns 403 on /, others return 401 — both mean "service is running"
