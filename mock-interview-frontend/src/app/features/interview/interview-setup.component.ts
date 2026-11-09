@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { InterviewService } from '../../core/services/interview.service';
 import { InterviewMode, InterviewType } from '../../core/models';
 // Extended type — JAVA_BACKEND is frontend-only session type handled by question plan
@@ -43,7 +43,10 @@ export class InterviewSetupComponent {
 
   readonly timeOptions = [15, 30, 45, 60, 90];
 
-  constructor(private interviewService: InterviewService) {}
+  constructor(
+    private interviewService: InterviewService,
+    private router: Router
+  ) {}
 
   startInterview(): void {
     this.loading.set(true);
@@ -85,12 +88,15 @@ export class InterviewSetupComponent {
             }
 
             console.log('[Setup] Session created:', sessionId, '— navigating to session...');
-
-            // Use window.location.href instead of router.navigate() so the
-            // interview session component always loads fresh on a clean page.
-            // sessionStorage items (timeLimitMin, experienceLevel, etc.) were
-            // set above and survive the page reload. JWT is in localStorage.
-            window.location.href = `/interview/${sessionId}`;
+            this.router.navigate(['/interview', sessionId]).then(ok => {
+              if (!ok) {
+                console.warn('[Setup] router.navigate returned false — falling back to window.location.href');
+                window.location.href = `/interview/${sessionId}`;
+              }
+            }).catch(navErr => {
+              console.warn('[Setup] router.navigate error, using window.location.href:', navErr);
+              window.location.href = `/interview/${sessionId}`;
+            });
           },
           error: (err) => {
             console.error('[Setup] Session start error:', err);
@@ -117,6 +123,8 @@ export class InterviewSetupComponent {
     sessionStorage.setItem('experienceLevel', this.experienceLevel());
     sessionStorage.setItem('interviewType',   this.type());
     sessionStorage.setItem('interviewMode',   this.mode());
-    window.location.href = '/interview/demo';
+    this.router.navigate(['/interview', 'demo']).catch(() => {
+      window.location.href = '/interview/demo';
+    });
   }
 }

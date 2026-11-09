@@ -28,7 +28,7 @@ export class AuthService {
 
   readonly user            = this._user.asReadonly();
   readonly loading         = this._loading.asReadonly();
-  readonly isAuthenticated = computed(() => this._user() !== null);
+  readonly isAuthenticated = computed(() => this._user() !== null || !!localStorage.getItem(TOKEN_KEY));
 
   constructor(private http: HttpClient, private router: Router) {}
 
@@ -155,36 +155,51 @@ export class AuthService {
     });
   }
 
+  private decodeJwt(token: string): User | null {
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2) return null;
+      const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.padEnd(b64.length + (4 - (b64.length % 4)) % 4, '=');
+      const payload = JSON.parse(atob(pad));
+      return {
+        id:        payload.sub      ?? '',
+        email:     payload.email    ?? '',
+        fullName:  payload.fullName ?? payload.name ?? payload.email ?? 'Candidate',
+        role:      payload.role     ?? 'CANDIDATE',
+        createdAt: new Date().toISOString()
+      };
+    } catch {
+      return null;
+    }
+  }
+
   private persistTokens(tokens: AuthTokens): void {
     localStorage.setItem(TOKEN_KEY,   tokens.accessToken);
     localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
 
     // Decode the JWT payload synchronously to extract user info and
     // persist it to USER_KEY immediately — no async fetchMe() race condition.
-    // JWT payload contains: sub (userId), email, role.
-    // This means loadUser() works on the next page load (e.g. after
-    // window.location.href causes a reload), so authGuard always passes.
-    try {
-      const payloadB64 = tokens.accessToken.split('.')[1];
-      const payload    = JSON.parse(atob(payloadB64));
-      const user: User = {
-        id:        payload.sub   ?? '',
-        email:     payload.email ?? '',
-        fullName:  payload.fullName ?? payload.name ?? payload.email ?? '',
-        role:      payload.role  ?? 'CANDIDATE',
-        createdAt: new Date().toISOString()
-      };
+    const user = this.decodeJwt(tokens.accessToken);
+    if (user) {
       localStorage.setItem(USER_KEY, JSON.stringify(user));
-      this._user.set(user);  // update signal immediately, before fetchMe() returns
-    } catch {
-      /* JWT decode failed — fetchMe() will still populate _user async */
+      this._user.set(user);
     }
   }
 
   private loadUser(): User | null {
     try {
       const raw = localStorage.getItem(USER_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (raw) return JSON.parse(raw);
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token && token !== DEMO_TOKEN) {
+        const decoded = this.decodeJwt(token);
+        if (decoded) {
+          localStorage.setItem(USER_KEY, JSON.stringify(decoded));
+          return decoded;
+        }
+      }
+      return null;
     } catch { return null; }
   }
 }

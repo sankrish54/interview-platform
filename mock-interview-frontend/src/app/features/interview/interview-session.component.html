@@ -1,5 +1,17 @@
 <div class="session-wrapper">
 
+  <!-- ── Diagnostic banner (shows errors and state) ──────────── -->
+  @if (componentError()) {
+    <div style="position:fixed;top:0;left:0;right:0;z-index:99999;padding:16px 24px;background:#dc2626;color:white;font-family:monospace;font-size:14px;text-align:center;">
+      ❌ ERROR: {{ componentError() }}
+    </div>
+  }
+  @if (!componentError() && !question() && !loading()) {
+    <div style="position:fixed;top:0;left:0;right:0;z-index:99999;padding:16px 24px;background:#f59e0b;color:black;font-family:monospace;font-size:14px;text-align:center;">
+      ⚠️ Session loaded but no questions available. sessionId={{ sessionId }} | plan={{ sessionPlan().length }} | done={{ interviewDone() }}
+    </div>
+  }
+
   <!-- ── Top bar ───────────────────────────────────────────────── -->
   <header class="session-topbar">
     <!-- Left: Brand + Progress -->
@@ -424,7 +436,7 @@
 
             @if (!theorySubmitted()) {
               <div class="theory-actions">
-                <span class="theory-wordcount">{{ (theoryAnswer() || liveTranscript()).trim().split(/\s+/).filter(w=>w).length }} words</span>
+                <span class="theory-wordcount">{{ theoryWordCount() }} words</span>
 
                 <!-- 🎙️ Voice answer button -->
                 @if (speechSupported()) {

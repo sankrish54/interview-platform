@@ -21,7 +21,12 @@ export class WebSocketService implements OnDestroy {
   connect(sessionId: string, token: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.stompClient = new Client({
-        webSocketFactory: () => new SockJS('/ws'),
+        webSocketFactory: () => {
+          if (typeof window !== 'undefined' && (window as any).SockJS) {
+            return new (window as any).SockJS('/ws');
+          }
+          return new SockJS('/ws');
+        },
         connectHeaders: { Authorization: `Bearer ${token}` },
         debug: isDevMode()
           ? (msg: string) => { if (!msg.startsWith('PING') && !msg.startsWith('PONG')) console.debug('[STOMP]', msg); }

@@ -2,7 +2,7 @@ import {
   Component, OnInit, OnDestroy, signal, computed,
   ElementRef, ViewChild, AfterViewInit
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { Subscription, interval, catchError, of } from 'rxjs';
@@ -1941,7 +1941,7 @@ function buildSessionPlan(
 @Component({
   selector: 'app-interview-session',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, RouterLink],
   templateUrl: './interview-session.component.html',
   styleUrl: './interview-session.component.css'
 })
@@ -1954,6 +1954,9 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   sessionId = '';
   session   = signal<Session | null>(null);
   loading   = signal(true);
+
+  /** Visible error — displayed as a banner at the top of the page for debugging */
+  componentError = signal<string>('');
 
   // Plan
   sessionPlan      = signal<Question[]>([]);
@@ -1988,6 +1991,11 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   // Theory
   theoryAnswer    = signal('');
   theorySubmitted = signal(false);
+  theoryWordCount = computed(() => {
+    const text = (this.theoryAnswer() || this.liveTranscript()).trim();
+    if (!text) return 0;
+    return text.split(/\s+/).filter(Boolean).length;
+  });
 
   // Timer
   secondsRemaining = signal(0);
@@ -2081,13 +2089,29 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   }
 
   ngOnInit(): void {
-    this.sessionId = this.route.snapshot.paramMap.get('sessionId') ?? '';
-    this.loadSession();
+    try {
+      console.log('[Session] ngOnInit — sessionId:', this.route.snapshot.paramMap.get('sessionId'));
+      this.sessionId = this.route.snapshot.paramMap.get('sessionId') ?? '';
+      if (!this.sessionId) {
+        this.componentError.set('No session ID found in URL. Please start an interview from the dashboard.');
+        this.loading.set(false);
+        return;
+      }
+      this.loadSession();
+    } catch (e: any) {
+      console.error('[Session] ngOnInit CRASHED:', e);
+      this.componentError.set('Component init failed: ' + (e?.message ?? String(e)));
+      this.loading.set(false);
+    }
   }
 
   ngAfterViewInit(): void {
-    this.initMonaco();
-    this.initJitsi();
+    this.initMonaco().catch(e => console.warn('[Session] initMonaco failed:', e));
+    try {
+      this.initJitsi();
+    } catch (e) {
+      console.warn('[Session] initJitsi failed:', e);
+    }
   }
 
   // ── Load session ────────────────────────────────────────────────────────
@@ -2099,6 +2123,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   //      as upcoming questions (candidate is still on Q1)
   //   5. On failure: silently continue with static plan only
   private loadSession(): void {
+    console.log('[Session] loadSession() called, sessionId:', this.sessionId);
     // H-9: sessionStorage is used ONLY as an optimistic UI hint for the first render.
     // The authoritative time limit comes from the backend session record (getSessionTimer).
     // A user manipulating sessionStorage only affects their own local countdown display —
@@ -2120,8 +2145,10 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
     // ── STEP 1: Static plan (instant) ──────────────────────────────────────
     const staticPlan = buildSessionPlan(fallbackMins, experienceLevel, interviewType);
+    console.log('[Session] Static plan built:', staticPlan.length, 'questions, type:', interviewType, 'level:', experienceLevel);
     this.sessionPlan.set(staticPlan);
     this.loadQuestion(0);
+    console.log('[Session] First question loaded:', this.question()?.title);
 
     // ── STEP 2: Start timer — backend is authoritative source of truth (H-9) ──
     this.interviewService.getSessionTimer(this.sessionId).subscribe({
@@ -2262,8 +2289,12 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.theoryAnswer.set('');
     this.theorySubmitted.set(false);
     this.liveTranscript.set('');
-    if (q.questionType === 'CODING' && this.monacoEditor) {
-      this.monacoEditor.setValue(this.getStarterCode());
+    if (q.questionType === 'CODING') {
+      if (this.monacoEditor) {
+        this.monacoEditor.setValue(this.getStarterCode());
+      } else {
+        setTimeout(() => this.initMonaco().catch(() => {}), 100);
+      }
     }
 
     // For THEORY questions: AI reviews & rephrases before showing to candidate
@@ -2590,32 +2621,37 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
   // ── Monaco ──────────────────────────────────────────────────────────────
   private async initMonaco(): Promise<void> {
-    if (!this.monacoContainer?.nativeElement) return;
-    const monacoLib = await import('monaco-editor');
-    this.monacoEditor = monacoLib.editor.create(this.monacoContainer.nativeElement, {
-      value: this.getStarterCode(),
-      language: this.selectedLanguage(),
-      theme: 'vs-dark',
-      fontSize: 14,
-      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-      minimap: { enabled: false },
-      scrollBeyondLastLine: false,
-      automaticLayout: true,
-      padding: { top: 16, bottom: 16 },
-      lineNumbers: 'on',
-      folding: true,
-      wordWrap: 'off',
-      renderLineHighlight: 'line',
-      cursorSmoothCaretAnimation: 'on',
-      smoothScrolling: true,
-      quickSuggestions: true,
-      tabSize: 2,
-      insertSpaces: true,
-      formatOnPaste: true,
-    });
-    this.monacoEditor.onDidChangeModelContent(() => {
-      this.currentCode.set(this.monacoEditor.getValue());
-    });
+    try {
+      if (!this.monacoContainer?.nativeElement) return;
+      if (this.monacoEditor) return;
+      const monacoLib = await import('monaco-editor');
+      this.monacoEditor = monacoLib.editor.create(this.monacoContainer.nativeElement, {
+        value: this.getStarterCode(),
+        language: this.selectedLanguage(),
+        theme: 'vs-dark',
+        fontSize: 14,
+        fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
+        automaticLayout: true,
+        padding: { top: 16, bottom: 16 },
+        lineNumbers: 'on',
+        folding: true,
+        wordWrap: 'off',
+        renderLineHighlight: 'line',
+        cursorSmoothCaretAnimation: 'on',
+        smoothScrolling: true,
+        quickSuggestions: true,
+        tabSize: 2,
+        insertSpaces: true,
+        formatOnPaste: true,
+      });
+      this.monacoEditor.onDidChangeModelContent(() => {
+        this.currentCode.set(this.monacoEditor.getValue());
+      });
+    } catch (e) {
+      console.warn('[Session] Monaco init failed:', e);
+    }
   }
 
   private getStarterCode(): string {
