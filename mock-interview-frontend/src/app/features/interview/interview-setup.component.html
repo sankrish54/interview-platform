@@ -1,167 +1,210 @@
 <div class="setup-page">
-  <div class="setup-header">
-    <a routerLink="/dashboard" class="back-btn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+
+  <!-- ── Header ────────────────────────────────────────────────── -->
+  <header class="setup-header">
+    <a routerLink="/dashboard" class="back-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
         <path d="M19 12H5M12 19l-7-7 7-7"/>
       </svg>
-      Back to dashboard
+      Dashboard
     </a>
-    <div class="setup-title">
-      <h1>Tailor Your Mock Interview</h1>
-      <p>Pick your interview type, experience level, and duration. We'll curate a realistic round just for you.</p>
+    <div class="header-content">
+      <div class="setup-pretitle">Interview Configuration</div>
+      <h1 class="setup-title">Customize Your Practice Session</h1>
+      <p class="setup-subtitle">
+        Configure your target track, seniority level, and time allocation. Questions adapt dynamically based on your background.
+      </p>
     </div>
-  </div>
+  </header>
 
-  <div class="setup-content animate-fade-in">
+  <div class="setup-body">
 
-    <!-- Step 1: Mode selection -->
-    <section class="setup-section">
-      <h3 class="section-title">
-        <span class="step-num">1</span>
-        Choose interviewer type
-      </h3>
-      <div class="option-grid">
+    <!-- ── Error Alert ─────────────────────────────────────────── -->
+    @if (errorMsg()) {
+      <div class="error-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>{{ errorMsg() }}</span>
+      </div>
+    }
+
+    <!-- ── Step 1: Mode ────────────────────────────────────────── -->
+    <section class="config-section" aria-labelledby="mode-heading">
+      <div class="section-label-row">
+        <span class="step-badge">1</span>
+        <div>
+          <h2 id="mode-heading" class="config-heading">Interviewer Format</h2>
+          <p class="config-sub">Select the evaluation style for this session</p>
+        </div>
+      </div>
+
+      <div class="mode-grid">
         @for (m of modes; track m.value) {
-          <button
-            class="option-card"
-            [class.selected]="mode() === m.value"
+          <div
+            class="config-card"
+            [class.active]="mode() === m.value"
             (click)="mode.set(m.value)"
-            [attr.aria-pressed]="mode() === m.value"
-          >
-            <span class="option-icon">{{ m.icon }}</span>
-            <strong class="option-label">{{ m.label }}</strong>
-            <p class="option-desc">{{ m.description }}</p>
-            @if (mode() === m.value) {
-              <span class="selected-check">✓</span>
-            }
-          </button>
+            role="button"
+            tabindex="0"
+            [attr.aria-pressed]="mode() === m.value">
+            <div class="card-top">
+              <div class="card-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+                  <rect x="3" y="11" width="18" height="10" rx="2"/>
+                  <circle cx="12" cy="5" r="2"/>
+                  <path d="M12 7v4"/>
+                  <line x1="8" y1="16" x2="8" y2="16"/>
+                  <line x1="16" y1="16" x2="16" y2="16"/>
+                </svg>
+              </div>
+              <div class="selection-indicator">
+                @if (mode() === m.value) {
+                  <div class="indicator-active"></div>
+                }
+              </div>
+            </div>
+            <h3 class="card-title">{{ m.label }}</h3>
+            <p class="card-description">{{ m.description }}</p>
+          </div>
         }
       </div>
     </section>
 
-    <!-- Step 2: Experience level (NEW) -->
-    <section class="setup-section">
-      <h3 class="section-title">
-        <span class="step-num">2</span>
-        Your experience level
-        <span class="section-hint">Questions difficulty adapts to your level</span>
-      </h3>
-      <div class="experience-grid">
+    <!-- ── Step 2: Seniority / Level ───────────────────────────── -->
+    <section class="config-section" aria-labelledby="level-heading">
+      <div class="section-label-row">
+        <span class="step-badge">2</span>
+        <div>
+          <h2 id="level-heading" class="config-heading">Target Seniority</h2>
+          <p class="config-sub">Sets the evaluation depth, follow-up scrutiny, and rubric standards</p>
+        </div>
+      </div>
+
+      <div class="levels-grid">
         @for (lvl of experienceLevels; track lvl.value) {
-          <button
-            class="exp-card"
-            [class.selected]="experienceLevel() === lvl.value"
+          <div
+            class="level-card"
+            [class.active]="experienceLevel() === lvl.value"
             (click)="experienceLevel.set(lvl.value)"
-            [attr.aria-pressed]="experienceLevel() === lvl.value"
-          >
-            <span class="exp-icon">{{ lvl.icon }}</span>
-            <strong class="exp-label">{{ lvl.label }}</strong>
-            <span class="exp-years">{{ lvl.yearsLabel }}</span>
-            @if (experienceLevel() === lvl.value) {
-              <span class="selected-check">✓</span>
-            }
-          </button>
+            role="button"
+            tabindex="0"
+            [attr.aria-pressed]="experienceLevel() === lvl.value">
+            <div class="level-top">
+              <span class="level-tag">{{ lvl.tag }}</span>
+              @if (experienceLevel() === lvl.value) {
+                <div class="indicator-active-sm"></div>
+              }
+            </div>
+            <strong class="level-name">{{ lvl.label }}</strong>
+            <span class="level-years">{{ lvl.yearsLabel }}</span>
+          </div>
         }
       </div>
     </section>
 
-    <!-- Step 3: Interview type -->
-    <section class="setup-section">
-      <h3 class="section-title">
-        <span class="step-num">3</span>
-        Interview type
-      </h3>
-      <div class="option-grid">
+    <!-- ── Step 3: Interview Track ─────────────────────────────── -->
+    <section class="config-section" aria-labelledby="track-heading">
+      <div class="section-label-row">
+        <span class="step-badge">3</span>
+        <div>
+          <h2 id="track-heading" class="config-heading">Focus Area &amp; Track</h2>
+          <p class="config-sub">Choose your technical domain for specialized questions</p>
+        </div>
+      </div>
+
+      <div class="tracks-grid">
         @for (t of types; track t.value) {
-          <button
-            class="option-card"
-            [class.selected]="type() === t.value"
+          <div
+            class="track-option-card"
+            [class.active]="type() === t.value"
             (click)="type.set(t.value)"
-            [attr.aria-pressed]="type() === t.value"
-          >
-            <span class="option-icon">{{ t.icon }}</span>
-            <strong class="option-label">{{ t.label }}</strong>
-            <p class="option-desc">{{ t.description }}</p>
-            @if (type() === t.value) {
-              <span class="selected-check">✓</span>
-            }
-          </button>
+            role="button"
+            tabindex="0"
+            [attr.aria-pressed]="type() === t.value">
+            <div class="card-top">
+              <div class="track-tag-badge">{{ t.tag }}</div>
+              <div class="selection-indicator">
+                @if (type() === t.value) {
+                  <div class="indicator-active"></div>
+                }
+              </div>
+            </div>
+            <h3 class="track-name">{{ t.label }}</h3>
+            <p class="track-desc">{{ t.description }}</p>
+          </div>
         }
       </div>
     </section>
 
-    <!-- Step 4: Duration selection -->
-    <section class="setup-section">
-      <h3 class="section-title">
-        <span class="step-num">4</span>
-        Duration
-      </h3>
-      <div class="time-options">
+    <!-- ── Step 4: Duration ────────────────────────────────────── -->
+    <section class="config-section" aria-labelledby="duration-heading">
+      <div class="section-label-row">
+        <span class="step-badge">4</span>
+        <div>
+          <h2 id="duration-heading" class="config-heading">Session Duration</h2>
+          <p class="config-sub">Allocated time limit for coding, system architecture, and follow-ups</p>
+        </div>
+      </div>
+
+      <div class="time-pills-row">
         @for (t of timeOptions; track t) {
           <button
-            class="time-btn"
-            [class.selected]="timeLimitMin() === t"
-            (click)="timeLimitMin.set(t)"
-          >
-            {{ t }} min
+            type="button"
+            class="time-pill"
+            [class.active]="timeLimitMin() === t"
+            (click)="timeLimitMin.set(t)">
+            {{ t }} minutes
           </button>
         }
       </div>
     </section>
 
-    <!-- Summary & start -->
-    <div class="setup-summary glass-card">
-      <div class="summary-details">
-        <div class="summary-item">
-          <span class="summary-label">Interviewer</span>
-          <span class="summary-value">{{ mode() === 'AI' ? '🤖 AI' : '👤 Peer' }}</span>
+    <!-- ── Bottom Summary & Launch Bar ─────────────────────────── -->
+    <footer class="config-footer">
+      <div class="summary-specs">
+        <div class="spec-col">
+          <span class="spec-label">Format</span>
+          <span class="spec-value">AI Adaptive</span>
         </div>
-        <div class="summary-divider"></div>
-        <div class="summary-item">
-          <span class="summary-label">Level</span>
-          <span class="summary-value">
-            {{ experienceLevel() === 'FRESHER' ? '🌱 Fresher'
-             : experienceLevel() === 'JUNIOR'  ? '⚡ Junior'
-             : experienceLevel() === 'MID'     ? '🔥 Mid-level'
-             : experienceLevel() === 'SENIOR'  ? '🚀 Senior'
-             : '🏆 Lead' }}
+        <div class="spec-sep"></div>
+        <div class="spec-col">
+          <span class="spec-label">Level</span>
+          <span class="spec-value">{{ experienceLevel() }}</span>
+        </div>
+        <div class="spec-sep"></div>
+        <div class="spec-col">
+          <span class="spec-label">Track</span>
+          <span class="spec-value">
+            {{ type() === 'CODING' ? 'Algorithms'
+              : type() === 'JAVA_BACKEND' ? 'Java Backend'
+              : type() === 'DESIGN' ? 'System Design'
+              : 'Full Assessment' }}
           </span>
         </div>
-        <div class="summary-divider"></div>
-        <div class="summary-item">
-          <span class="summary-label">Type</span>
-          <span class="summary-value">
-            {{ type() === 'CODING' ? '💻 Coding'
-               : type() === 'JAVA_BACKEND' ? '☕ Java Backend'
-               : type() === 'DESIGN' ? '🏗️ System Design'
-               : '⚡ Mixed' }}
-          </span>
-        </div>
-        <div class="summary-divider"></div>
-        <div class="summary-item">
-          <span class="summary-label">Duration</span>
-          <span class="summary-value">⏱ {{ timeLimitMin() }} min</span>
+        <div class="spec-sep"></div>
+        <div class="spec-col">
+          <span class="spec-label">Duration</span>
+          <span class="spec-value">{{ timeLimitMin() }} min</span>
         </div>
       </div>
-      <button class="btn btn-primary btn-lg start-btn" (click)="startInterview()" [disabled]="loading()">
+
+      <button
+        class="btn btn-primary btn-lg start-session-btn"
+        (click)="startInterview()"
+        [disabled]="loading()">
         @if (loading()) {
-          <span class="spinner"></span> Preparing your round...
+          <span class="spinner-sm"></span>
+          <span>Initializing workspace...</span>
         } @else {
-          Start Your Interview
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-            <polygon points="5 3 19 12 5 21 5 3"/>
+          <span>Start Interview Session</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <polyline points="9 18 15 12 9 6"/>
           </svg>
         }
       </button>
-      @if (errorMsg()) {
-        <div class="setup-error" role="alert" aria-live="assertive">
-          ⚠️ {{ errorMsg() }}
-          <button class="btn-demo-fallback" (click)="startDemoInterview()">
-            🚀 Try Demo Interview (offline)
-          </button>
-        </div>
-      }
-    </div>
+    </footer>
 
   </div>
+
 </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { InterviewService } from '../../core/services/interview.service';
@@ -21,9 +21,7 @@ const FALLBACK_STATS: DashboardStats = {
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
-export class DashboardComponent implements OnInit, AfterViewInit {
-  @ViewChild('progressCanvas') progressCanvas!: ElementRef<HTMLCanvasElement>;
-
+export class DashboardComponent implements OnInit {
   stats      = signal<DashboardStats>(FALLBACK_STATS);
   interviews = signal<Interview[]>([]);
   loading    = signal(true);
@@ -32,6 +30,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   // Computed properties from real interview list
   codingCount = computed(() => this.interviews().filter(i => i.type === 'CODING').length);
   designCount = computed(() => this.interviews().filter(i => i.type === 'DESIGN').length);
+  completionRate = computed(() => {
+    const total = this.stats().totalInterviews;
+    if (!total || total === 0) return 0;
+    return Math.round((this.stats().completedInterviews / total) * 100);
+  });
 
   /** Safely extracts the first word of the user's full name for the greeting. */
   firstName(): string {
@@ -44,11 +47,6 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.loadDashboard();
   }
 
-  ngAfterViewInit(): void {
-    // Ring drawn after data loads
-    if (!this.loading()) this.drawProgressRing();
-  }
-
   // ── Real API calls with graceful fallback ─────────────────────────────────
   loadDashboard(): void {
     this.loading.set(true);
@@ -59,12 +57,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       next: res => {
         if (res?.data) this.stats.set(res.data);
         this.loading.set(false);
-        setTimeout(() => this.drawProgressRing(), 0);
       },
       error: () => {
         this.apiError.set(true);
         this.loading.set(false);
-        setTimeout(() => this.drawProgressRing(), 0);
       }
     });
 
@@ -83,57 +79,16 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.loadDashboard();
   }
 
-  // ── Canvas progress ring ──────────────────────────────────────────────────
-  drawProgressRing(): void {
-    const canvas = this.progressCanvas?.nativeElement;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const size = 120;
-    canvas.width  = size;
-    canvas.height = size;
-
-    const cx = size / 2, cy = size / 2, r = 50;
-    const progress = Math.min(this.stats().averageScore / 100, 1);
-
-    // Background ring
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, 2 * Math.PI);
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 10;
-    ctx.stroke();
-
-    // Progress ring with gradient
-    const grd = ctx.createLinearGradient(0, 0, size, size);
-    grd.addColorStop(0, '#7c3aed');
-    grd.addColorStop(1, '#06b6d4');
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * progress);
-    ctx.strokeStyle = grd;
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    // Score text
-    ctx.fillStyle = '#f1f0ff';
-    ctx.font = 'bold 22px Inter';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const score = Math.round(this.stats().averageScore);
-    ctx.fillText(score > 0 ? `${score}` : '—', cx, cy - 8);
-    ctx.fillStyle = '#6b6890';
-    ctx.font = '11px Inter';
-    ctx.fillText('avg score', cx, cy + 12);
-  }
-
-  getTypeIcon(type: string): string {
-    const icons: Record<string, string> = { CODING: '💻', DESIGN: '🏗️', MIXED: '⚡' };
-    return icons[type] ?? '📋';
+  getTypeLabel(type: string): string {
+    const map: Record<string, string> = {
+      CODING: 'Coding Round',
+      DESIGN: 'System Design',
+      MIXED: 'Full Stack Round'
+    };
+    return map[type] ?? `${type} Round`;
   }
 
   getModeLabel(mode: string): string {
-    return mode === 'AI' ? '🤖 AI' : '👤 Peer';
+    return mode === 'AI' ? 'AI Interviewer' : 'Peer Interview';
   }
 }

@@ -22,23 +22,23 @@ export class InterviewSetupComponent {
   loading         = signal(false);
   errorMsg        = signal('');
 
-  readonly modes: { value: InterviewMode; label: string; icon: string; description: string }[] = [
-    { value: 'AI', label: 'AI Interviewer', icon: '🤖', description: 'Practice with an AI that asks follow-up questions' },
+  readonly modes: { value: InterviewMode; label: string; description: string }[] = [
+    { value: 'AI', label: 'AI Adaptive Interviewer', description: 'Dynamic technical interview with context-aware follow-ups and live code evaluation' },
   ];
 
-  readonly types: { value: ExtendedInterviewType; label: string; icon: string; description: string }[] = [
-    { value: 'CODING',       label: 'Coding Round',          icon: '💻', description: 'DSA, algorithms, Java/Spring code challenges' },
-    { value: 'JAVA_BACKEND', label: 'Java Backend Interview', icon: '☕', description: 'Spring Boot · Microservices · Kafka · JPA — full backend round' },
-    { value: 'DESIGN',       label: 'System Design',         icon: '🏗️', description: 'Architecture design, scalability, trade-offs, real-world systems' },
-    { value: 'MIXED',        label: '⚡ Mixed Round',    icon: '⚡', description: 'DSA Coding + Java Backend + System Design — 3 rounds combined' }
+  readonly types: { value: ExtendedInterviewType; label: string; tag: string; description: string }[] = [
+    { value: 'CODING',       label: 'Coding & Algorithms', tag: 'DSA', description: 'Data structures, algorithm complexity, problem-solving and clean code execution' },
+    { value: 'JAVA_BACKEND', label: 'Java Backend Systems', tag: 'Spring', description: 'Spring Boot, concurrency, JPA/Hibernate, Kafka event streaming, and API design' },
+    { value: 'DESIGN',       label: 'System Design & Scale', tag: 'Architecture', description: 'High-level architecture, caching, database sharding, trade-offs, and reliability' },
+    { value: 'MIXED',        label: 'Comprehensive Evaluation', tag: 'Full Round', description: 'End-to-end multi-disciplinary interview covering algorithms, backend systems, and design' }
   ];
 
-  readonly experienceLevels: { value: ExperienceLevel; label: string; icon: string; yearsLabel: string }[] = [
-    { value: 'FRESHER', label: 'Fresher',       icon: '🌱', yearsLabel: '0 – 1 year'  },
-    { value: 'JUNIOR',  label: 'Junior',         icon: '⚡', yearsLabel: '1 – 3 years' },
-    { value: 'MID',     label: 'Mid-level',      icon: '🔥', yearsLabel: '3 – 5 years' },
-    { value: 'SENIOR',  label: 'Senior',         icon: '🚀', yearsLabel: '5 – 8 years' },
-    { value: 'LEAD',    label: 'Lead / Architect',icon: '🏆', yearsLabel: '8+ years'    },
+  readonly experienceLevels: { value: ExperienceLevel; label: string; tag: string; yearsLabel: string }[] = [
+    { value: 'FRESHER', label: 'Entry Level', tag: 'L1', yearsLabel: '0 – 1 year experience' },
+    { value: 'JUNIOR',  label: 'Associate Engineer', tag: 'L2', yearsLabel: '1 – 3 years experience' },
+    { value: 'MID',     label: 'Mid-Level Engineer', tag: 'L3', yearsLabel: '3 – 5 years experience' },
+    { value: 'SENIOR',  label: 'Senior Engineer', tag: 'L4', yearsLabel: '5 – 8 years experience' },
+    { value: 'LEAD',    label: 'Staff / Principal', tag: 'L5', yearsLabel: '8+ years experience' },
   ];
 
   readonly timeOptions = [15, 30, 45, 60, 90];

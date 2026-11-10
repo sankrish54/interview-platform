@@ -2,13 +2,13 @@
 
   <!-- ── Diagnostic banner (shows errors and state) ──────────── -->
   @if (componentError()) {
-    <div style="position:fixed;top:0;left:0;right:0;z-index:99999;padding:16px 24px;background:#dc2626;color:white;font-family:monospace;font-size:14px;text-align:center;">
-      ❌ ERROR: {{ componentError() }}
+    <div style="position:fixed;top:0;left:0;right:0;z-index:99999;padding:12px 24px;background:#ef4444;color:white;font-family:var(--font-sans);font-size:13px;font-weight:500;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+      Error: {{ componentError() }}
     </div>
   }
   @if (!componentError() && !question() && !loading()) {
-    <div style="position:fixed;top:0;left:0;right:0;z-index:99999;padding:16px 24px;background:#f59e0b;color:black;font-family:monospace;font-size:14px;text-align:center;">
-      ⚠️ Session loaded but no questions available. sessionId={{ sessionId }} | plan={{ sessionPlan().length }} | done={{ interviewDone() }}
+    <div style="position:fixed;top:0;left:0;right:0;z-index:99999;padding:12px 24px;background:#f59e0b;color:#09090b;font-family:var(--font-sans);font-size:13px;font-weight:500;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+      Session initialized. Loading question plan (sessionId: {{ sessionId }})...
     </div>
   }
 
@@ -27,16 +27,16 @@
           <span class="badge" [class.badge-easy]="question()!.difficulty === 'EASY'" [class.badge-medium]="question()!.difficulty === 'MEDIUM'" [class.badge-hard]="question()!.difficulty === 'HARD'">{{ question()!.difficulty }}</span>
           <span class="badge" [class.badge-coding]="question()!.questionType === 'CODING'"
                                [class.badge-theory]="question()!.questionType === 'THEORY'">
-            {{ question()!.questionType === 'CODING' ? '💻 Coding' : '📝 Theory' }}
+            {{ question()!.questionType === 'CODING' ? 'Coding' : 'Theory' }}
           </span>
           @if (question()!.id?.startsWith('ai-')) {
-            <span class="badge badge-ai" title="AI-generated fresh question">🤖 AI</span>
+            <span class="badge badge-ai" title="AI-generated tailored challenge">AI Adaptive</span>
           }
         </div>
       }
       @if (aiGenerating()) {
         <div class="ai-generating-badge">
-          <span class="ai-pulse"></span>🤖 Generating personalised questions...
+          <span class="ai-pulse"></span>Tailoring adaptive questions...
         </div>
       }
 
@@ -58,7 +58,7 @@
     <!-- Right: Controls -->
     <div class="topbar-right">
       <!-- Interview mode indicator — always AI for now -->
-      <span class="mode-badge mode-ai">🤖 AI Interview</span>
+      <span class="mode-badge mode-ai">AI Interviewer</span>
 
       <!-- TTS toggle: read questions aloud -->
       @if (ttsSupported()) {
@@ -131,12 +131,19 @@
   @if (peerWaiting()) {
     <div class="peer-waiting-overlay">
       <div class="peer-waiting-card">
-        <div class="peer-waiting-icon">👥</div>
+        <div class="peer-waiting-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="24" height="24">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
         <h3>Waiting for your peer interviewer...</h3>
-        <p>Share this link with your interviewer to join the session</p>
+        <p>Share this session link to invite your peer interviewer</p>
         <div class="peer-room-link">
           <code>{{ 'InterviewAI-' + sessionId }}</code>
-          <button class="btn btn-secondary btn-sm" (click)="copyRoomLink()">📋 Copy</button>
+          <button class="btn btn-secondary btn-sm" (click)="copyRoomLink()">Copy code</button>
         </div>
         <div class="peer-countdown-ring">
           <svg viewBox="0 0 120 120" width="120" height="120">
@@ -151,7 +158,7 @@
         </div>
         <p class="peer-fallback-note">Auto-switching to AI Interview mode in {{ peerCountdown() }} seconds...</p>
         <button class="btn btn-primary" (click)="fallbackToAiMode()">
-          ⚡ Start AI Interview Now
+          Start AI Interview Now
         </button>
       </div>
     </div>
@@ -163,7 +170,12 @@
       <div class="final-report-card glass-card">
 
         <div class="final-report-header">
-          <div class="final-report-icon">🏆</div>
+          <div class="final-report-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
           <h2 class="final-report-title">Interview Complete</h2>
           <p class="final-report-subtitle">
             {{ sessionPlan().length }} questions &middot; {{ interviewLevel }} level
@@ -347,7 +359,7 @@
             <div class="test-results-panel">
               <div class="test-results-header">
                 <span class="results-title">
-                  🧪 Run Results —
+                  Run Results —
                   <span [class.pass-count]="runResult().passed === runResult().total"
                         [class.fail-count]="runResult().passed < runResult().total">
                     {{ runResult().passed }}/{{ runResult().total }} passed
@@ -358,7 +370,18 @@
               @for (tc of runResult().testResults; track $index) {
                 <div class="test-case-row" [class.tc-pass]="tc.passed" [class.tc-fail]="!tc.passed">
                   <div class="tc-header">
-                    <span class="tc-icon">{{ tc.passed ? '✅' : '❌' }}</span>
+                    <span class="tc-icon">
+                      @if (tc.passed) {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" width="14" height="14">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                      } @else {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5" width="14" height="14">
+                          <line x1="18" y1="6" x2="6" y2="18"/>
+                          <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                      }
+                    </span>
                     <span class="tc-label">Test Case {{ $index + 1 }}</span>
                     <span class="tc-status" [class.status-pass]="tc.passed" [class.status-fail]="!tc.passed">{{ tc.status }}</span>
                   </div>
@@ -380,9 +403,6 @@
               [class.verdict-wrong]="executionResult().verdict === 'Wrong Answer' || executionResult().verdict === 'Error'">
               <div class="test-results-header">
                 <span class="results-title">
-                  @if (executionResult().verdict === 'Accepted') { 🎉 }
-                  @else if (executionResult().verdict === 'Partial') { ⚠️ }
-                  @else { ❌ }
                   {{ executionResult().verdict }} —
                   <strong>{{ executionResult().passed }}/{{ executionResult().total }} test cases passed</strong>
                 </span>
@@ -391,7 +411,18 @@
               @for (tc of executionResult().testResults; track $index) {
                 <div class="test-case-row" [class.tc-pass]="tc.passed" [class.tc-fail]="!tc.passed">
                   <div class="tc-header">
-                    <span class="tc-icon">{{ tc.passed ? '✅' : '❌' }}</span>
+                    <span class="tc-icon">
+                      @if (tc.passed) {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" width="14" height="14">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                      } @else {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5" width="14" height="14">
+                          <line x1="18" y1="6" x2="6" y2="18"/>
+                          <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                      }
+                    </span>
                     <span class="tc-label">Test Case {{ $index + 1 }}</span>
                     <span class="tc-status" [class.status-pass]="tc.passed" [class.status-fail]="!tc.passed">{{ tc.status }}</span>
                   </div>
@@ -411,14 +442,13 @@
           <!-- Theory answer panel -->
           <div class="theory-panel">
             <div class="theory-header">
-              <span class="theory-icon">📝</span>
               <span class="theory-title">{{ question()!.title }}</span>
               <span class="badge" [class.badge-easy]="question()!.difficulty === 'EASY'" [class.badge-medium]="question()!.difficulty === 'MEDIUM'" [class.badge-hard]="question()!.difficulty === 'HARD'">{{ question()!.difficulty }}</span>
             </div>
 
             @if (question()!.hints?.length) {
               <div class="theory-hints">
-                💡 <strong>Hints:</strong>
+                <span class="hints-label">Hints:</span>
                 @for (hint of question()!.hints; track $index) {
                   <span class="hint-chip">{{ hint }}</span>
                 }
@@ -430,7 +460,7 @@
               [value]="theoryAnswer() || liveTranscript()"
               (input)="theoryAnswer.set($any($event.target).value)"
               [disabled]="theorySubmitted()"
-              [placeholder]="isListening() ? '🎙️ Listening... speak your answer now' : 'Type your answer here... Include examples, code snippets, and trade-offs where relevant.'"
+              [placeholder]="isListening() ? 'Listening... Speak your answer now' : 'Type your answer here... Include system tradeoffs, scaling considerations, and architecture details.'"
               rows="14">
             </textarea>
 
@@ -438,20 +468,20 @@
               <div class="theory-actions">
                 <span class="theory-wordcount">{{ theoryWordCount() }} words</span>
 
-                <!-- 🎙️ Voice answer button -->
+                <!-- Voice answer button -->
                 @if (speechSupported()) {
                   <button class="btn-voice-theory" [class.recording]="isListening()"
                           (click)="toggleSpeech()"
-                          [title]="isListening() ? 'Stop recording — your spoken words will appear above' : 'Speak your answer'">
+                          [title]="isListening() ? 'Stop voice input' : 'Speak your response'">
                     @if (isListening()) {
                       <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
-                      ⏹ Stop
+                      Stop Recording
                     } @else {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
                         <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
                         <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
                       </svg>
-                      🎙️ Speak
+                      Voice Input
                     }
                   </button>
                 }
@@ -465,7 +495,7 @@
               </div>
             } @else {
               <div class="theory-submitted-banner">
-                ✅ Answer submitted! Click "Next Question" to continue.
+                Answer submitted. Click "Next Question" to continue.
               </div>
             }
           </div>
@@ -475,14 +505,14 @@
         @if (showNextQuestion()) {
           <div class="next-question-bar">
             <span class="nq-progress">
-              Q{{ questionIndex() + 1 }}/{{ sessionPlan().length }} done
+              Q{{ questionIndex() + 1 }} of {{ sessionPlan().length }} complete
               @if (questionIndex() + 1 < sessionPlan().length) {
-                — Next: {{ sessionPlan()[questionIndex() + 1].questionType === 'CODING' ? '💻' : '📝' }}
+                &mdash; Next: {{ sessionPlan()[questionIndex() + 1].questionType === 'CODING' ? '[Coding]' : '[Theory]' }}
                 "{{ sessionPlan()[questionIndex() + 1].title }}"
               }
             </span>
             @if (aiTyping()) {
-              <span class="nq-waiting">⏳ Waiting for analysis...</span>
+              <span class="nq-waiting">Evaluating response...</span>
             } @else if (questionIndex() + 1 < sessionPlan().length) {
               <button class="btn btn-next-question" (click)="nextQuestion()">
                 Next Question →
@@ -579,7 +609,15 @@
               @for (msg of messages(); track msg.id) {
                 <div class="chat-msg" [class.candidate]="msg.sender === 'candidate'" [class.ai]="msg.sender === 'ai'">
                   <div class="msg-avatar">
-                    {{ msg.sender === 'ai' ? '🤖' : authService.user()?.fullName?.charAt(0) ?? 'U' }}
+                    @if (msg.sender === 'ai') {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                        <rect x="3" y="11" width="18" height="10" rx="2"/>
+                        <circle cx="12" cy="5" r="2"/>
+                        <path d="M12 7v4"/>
+                      </svg>
+                    } @else {
+                      {{ authService.user()?.fullName?.charAt(0) ?? 'U' }}
+                    }
                   </div>
                   <div class="msg-bubble">
                     <span class="msg-sender">{{ msg.senderName }}</span>
@@ -610,7 +648,7 @@
                     @if (isListening()) {
                       <span class="live-dot"></span> Live Transcript
                     } @else {
-                      🎤 Speech Transcript
+                      Speech Transcript
                     }
                   </span>
                   <div class="transcript-actions">
@@ -631,7 +669,7 @@
                   @if (liveTranscript()) {
                     <p class="transcript-text">{{ liveTranscript() }}</p>
                   } @else {
-                    <p class="transcript-placeholder">{{ isListening() ? 'Listening... speak now' : 'Click Start to capture your speech in real time' }}</p>
+                    <p class="transcript-placeholder">{{ isListening() ? 'Listening... speak clearly' : 'Click Start to dictate your response' }}</p>
                   }
                 </div>
               </div>
@@ -642,7 +680,7 @@
               <!-- Live transcript display while speaking -->
               @if (isListening() && liveTranscript()) {
                 <div class="voice-preview">
-                  <span class="voice-preview-label">🎙️ Captured:</span>
+                  <span class="voice-preview-label">Captured:</span>
                   <span class="voice-preview-text">{{ liveTranscript() }}</span>
                 </div>
               }
@@ -671,7 +709,7 @@
                 <input
                   type="text"
                   class="form-input chat-input"
-                  [placeholder]="isListening() ? '🎙️ Listening... speak now' : aiTyping() ? 'AI is thinking...' : 'Type or 🎙️ speak your answer...'"
+                  [placeholder]="isListening() ? 'Listening to voice...' : aiTyping() ? 'Interviewer is thinking...' : 'Type your answer or use microphone...'"
                   [(ngModel)]="chatInput"
                   (keyup.enter)="sendChatMessage()"
                   [disabled]="aiTyping()"

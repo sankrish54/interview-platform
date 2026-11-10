@@ -1,73 +1,73 @@
 <div class="auth-page">
-
-  <!-- Animated background orbs -->
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-  <div class="bg-orb orb-3"></div>
-
   <div class="auth-container animate-fade-in">
 
     <!-- Session expired banner -->
     @if (sessionExpired()) {
       <div class="session-expired-banner" role="alert">
-        ⏰ <strong>Your session timed out.</strong> Sign back in whenever you're ready!
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>Your session timed out. Sign back in to continue your preparation.</span>
       </div>
     }
 
-    <!-- Logo -->
-    <div class="auth-logo">
-      <div class="auth-logo-icon">
-        <svg viewBox="0 0 48 48" fill="none">
-          <rect width="48" height="48" rx="14" fill="url(#grad-auth)"/>
-          <path d="M12 18h24M12 24h18M12 30h12" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="36" cy="30" r="6" fill="white" opacity="0.9"/>
-          <defs>
-            <linearGradient id="grad-auth" x1="0" y1="0" x2="48" y2="48">
-              <stop stop-color="#7c3aed"/>
-              <stop offset="1" stop-color="#06b6d4"/>
-            </linearGradient>
-          </defs>
+    <!-- Brand Header -->
+    <div class="auth-brand">
+      <div class="brand-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
         </svg>
       </div>
-      <h1 class="auth-logo-text">InterviewAI</h1>
+      <h1 class="auth-title">InterviewAI</h1>
+      <p class="auth-subtitle">Technical interview simulator for engineers</p>
     </div>
 
-    <!-- Card -->
-    <div class="auth-card glass-card">
+    <!-- Login Card -->
+    <div class="auth-card">
       <div class="auth-card-header">
-        <h2>Welcome back!</h2>
-        <p>Ready to practice and ace your next technical round?</p>
+        <h2>Sign in to your account</h2>
+        <p>Enter your credentials or test with our preconfigured account.</p>
       </div>
 
-      <!-- Demo banner -->
-      <div class="demo-banner" (click)="loginWithDemo()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
-          <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
-        </svg>
-        <span>Want a quick test drive? Click to fill <strong>Demo Credentials</strong> ✨</span>
-      </div>
-
-      <!-- Error -->
-      @if (error()) {
-        <div class="auth-error">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="15" y1="9" x2="9" y2="15"/>
-            <line x1="9" y1="9" x2="15" y2="15"/>
+      <!-- Quick Demo Login Button -->
+      <button type="button" class="demo-account-btn" (click)="loginWithDemo()">
+        <div class="demo-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
           </svg>
-          {{ error() }}
+          <span>Use candidate demo credentials</span>
+        </div>
+        <span class="demo-btn-shortcut">Auto-fill</span>
+      </button>
+
+      <div class="auth-divider">
+        <span>or continue with email</span>
+      </div>
+
+      <!-- Error State -->
+      @if (error()) {
+        <div class="auth-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span>{{ error() }}</span>
         </div>
       }
 
       <form (ngSubmit)="login()" #loginForm="ngForm" class="auth-form">
 
         <div class="form-group">
-          <label class="form-label" for="email">Email address</label>
+          <label class="form-label" for="email">Email</label>
           <input
             id="email"
             type="email"
             class="form-input"
-            placeholder="you@company.com"
+            placeholder="you@domain.com"
             [(ngModel)]="email"
             name="email"
             required
@@ -76,11 +76,11 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="password">
-            Password
-            <a routerLink="/auth/forgot" class="forgot-link">Forgot password?</a>
-          </label>
-          <div class="input-with-icon">
+          <div class="label-with-link">
+            <label class="form-label" for="password">Password</label>
+            <a routerLink="/auth/forgot" class="forgot-link">Forgot?</a>
+          </div>
+          <div class="input-with-action">
             <input
               id="password"
               [type]="showPassword() ? 'text' : 'password'"
@@ -91,14 +91,19 @@
               required
               autocomplete="current-password"
             />
-            <button type="button" class="input-icon-btn" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+            <button
+              type="button"
+              class="input-action-btn"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            >
               @if (showPassword()) {
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
-                  <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
                   <line x1="1" y1="1" x2="23" y2="23"/>
                 </svg>
               } @else {
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                   <circle cx="12" cy="12" r="3"/>
                 </svg>
@@ -107,31 +112,30 @@
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary w-full btn-lg" [disabled]="auth.loading()">
+        <button type="submit" class="btn btn-primary w-full btn-lg submit-btn" [disabled]="auth.loading()">
           @if (auth.loading()) {
             <span class="spinner"></span>
-            Signing you in...
+            <span>Signing in...</span>
           } @else {
-            Let's Go
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
-              <path d="M5 12h14M12 5l7 7-7 7"/>
+            <span>Continue</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
             </svg>
           }
         </button>
 
       </form>
 
-      <div class="auth-footer">
-        Don't have an account?
-        <a routerLink="/auth/register" class="auth-link">Create one free</a>
+      <div class="auth-card-footer">
+        <span class="footer-prompt">New to InterviewAI?</span>
+        <a routerLink="/auth/register" class="footer-link">Create an account</a>
       </div>
     </div>
 
-    <!-- Features teaser -->
-    <div class="feature-pills">
-      <span class="pill">🎥 Live Video Interviews</span>
-      <span class="pill">💻 Code Editor</span>
-      <span class="pill">📊 AI Scoring</span>
+    <!-- Minimal System Trust Footer -->
+    <div class="auth-meta-footer">
+      <span>Java 21 · Spring Boot · Microservices Engine</span>
     </div>
 
   </div>

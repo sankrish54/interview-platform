@@ -11,12 +11,18 @@
   <!-- ── Demo / API Error banners ──────────────────────────── -->
   @if (!loading() && isDemo()) {
     <div class="demo-banner">
-      🎯 <strong>Demo Report</strong> — Start an interview and finish it to see your real AI-generated scores here.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <span>Sample Evaluation Report &mdash; Complete a live mock interview to generate personalized AI performance metrics.</span>
     </div>
   }
   @if (!loading() && apiError() && !isDemo()) {
     <div class="api-error-banner">
-      ⚠️ Could not load report from backend. Showing fallback data.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>Unable to load report from server. Displaying cached session results.</span>
       <button class="btn-retry" (click)="retryLoad()">Retry</button>
     </div>
   }
@@ -31,7 +37,7 @@
           </svg>
           Dashboard
         </a>
-        <h1>Interview <span class="gradient-text">Analysis Report</span></h1>
+        <h1>Interview Assessment Report</h1>
         <p class="report-date">{{ report()!.createdAt | date:'MMMM d, yyyy · h:mm a' }}</p>
       </div>
       <div class="header-actions">
@@ -57,17 +63,11 @@
           <svg class="score-ring" viewBox="0 0 120 120">
             <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
             <circle cx="60" cy="60" r="50" fill="none"
-              stroke="url(#scoreGrad)"
+              stroke="#6366f1"
               stroke-width="10"
               stroke-linecap="round"
               [attr.stroke-dasharray]="(314 * report()!.totalScore / 100) + ' 314'"
               transform="rotate(-90 60 60)"/>
-            <defs>
-              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#7c3aed"/>
-                <stop offset="100%" stop-color="#06b6d4"/>
-              </linearGradient>
-            </defs>
           </svg>
           <div class="score-center">
             <span class="score-number">{{ report()!.totalScore | number:'1.0-0' }}</span>
@@ -96,15 +96,28 @@
     <div class="report-tabs" role="tablist">
       <button class="tab-btn" [class.active]="activeTab() === 'overview'"
         (click)="activeTab.set('overview'); initCharts()" role="tab" id="tab-overview">
-        📊 Overview
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
+          <rect x="3" y="3" width="7" height="7"/>
+          <rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        Overview
       </button>
       <button class="tab-btn" [class.active]="activeTab() === 'transcript'"
         (click)="activeTab.set('transcript')" role="tab" id="tab-transcript">
-        📝 Transcript
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        Transcript
       </button>
       <button class="tab-btn" [class.active]="activeTab() === 'code'"
         (click)="activeTab.set('code')" role="tab" id="tab-code">
-        💻 Code Review
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
+        </svg>
+        Code Review
       </button>
     </div>
 
@@ -169,7 +182,7 @@
 
         <!-- Recommendations -->
         <div class="glass-card recs-card">
-          <h3 class="card-title">💡 Recommendations</h3>
+          <h3 class="card-title">Actionable Recommendations</h3>
           <div class="recs-list">
             @for (rec of (report()!.recommendations ?? []); track $index; let i = $index) {
               <div class="rec-item">
@@ -193,7 +206,7 @@
               <div class="transcript-entry" [class.candidate]="entry.speaker === 'CANDIDATE'" [class.interviewer]="entry.speaker !== 'CANDIDATE'">
                 <div class="entry-meta">
                   <span class="entry-speaker" [class.is-candidate]="entry.speaker === 'CANDIDATE'">
-                    {{ entry.speaker === 'CANDIDATE' ? '🧑‍💻 You' : '🤖 Interviewer' }}
+                    {{ entry.speaker === 'CANDIDATE' ? 'Candidate' : 'Interviewer' }}
                   </span>
                   <span class="entry-time">{{ (entry.timestampMs / 1000 / 60) | number:'1.0-0' }}:{{ ((entry.timestampMs / 1000) % 60) | number:'2.0-0' }}</span>
                 </div>

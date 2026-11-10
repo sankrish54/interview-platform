@@ -1,14 +1,22 @@
 <div class="page">
   <header class="page-header">
-    <a routerLink="/dashboard" class="back">← Dashboard</a>
+    <a routerLink="/dashboard" class="back-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      Dashboard
+    </a>
     <div class="header-row">
       <div>
-        <h1>📄 Question Bank — PDF Upload</h1>
-        <p>Upload any PDF with interview Q&amp;A pairs. AI extracts all questions and adds them to the global bank used in every interview session.</p>
+        <div class="pretitle">Knowledge Repository</div>
+        <h1 class="header-title">PDF Question Bank</h1>
+        <p class="header-desc">
+          Upload technical documents or curated question sets. Questions and evaluation criteria are automatically ingested into your active practice bank.
+        </p>
       </div>
       <div class="stat-box">
         <span class="stat-num">{{ totalCount() }}</span>
-        <span class="stat-lbl">PDF questions in bank</span>
+        <span class="stat-lbl">Questions Ingested</span>
       </div>
     </div>
   </header>
@@ -18,18 +26,24 @@
        (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)">
     @if (!uploading()) {
       <label for="pdf-file" class="drop-label">
-        <span class="drop-icon">📂</span>
-        <span class="drop-title">Drag &amp; drop PDF here</span>
-        <span class="drop-sub">or click to browse · PDF only · max 20 MB</span>
+        <div class="drop-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="28" height="28">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <span class="drop-title">Drag and drop your PDF here</span>
+        <span class="drop-sub">PDF files up to 20 MB supported</span>
         <input id="pdf-file" type="file" accept=".pdf" hidden (change)="onFileSelected($event)">
-        <span class="pick-btn">Choose PDF</span>
+        <span class="btn btn-secondary btn-sm select-btn">Browse Files</span>
       </label>
     } @else {
       <div class="progress-wrap">
-        <div class="spinner"></div>
+        <div class="spinner-sm"></div>
         <p class="prog-label">
-          @if (uploadPct() < 65) { ⬆️ Uploading… {{ uploadPct() }}% }
-          @else { 🤖 AI extracting questions — this takes 15–30s… }
+          @if (uploadPct() < 65) { Uploading document... {{ uploadPct() }}% }
+          @else { Extracting questions and evaluating test cases (15–30s)... }
         </p>
         <div class="prog-bar"><div class="prog-fill" [style.width.%]="uploadPct()"></div></div>
       </div>
@@ -38,25 +52,39 @@
 
   <!-- Error -->
   @if (error()) {
-    <div class="banner err">❌ {{ error() }}</div>
+    <div class="banner err">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>{{ error() }}</span>
+    </div>
   }
 
   <!-- Success / warning -->
   @if (result() && !uploading()) {
     <div class="banner" [class.ok]="result().status==='success'" [class.warn]="result().status==='warning'">
-      {{ result().status === 'success' ? '✅' : '⚠️' }} {{ result().message }}
+      @if (result().status === 'success') {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      }
+      <span>{{ result().message }}</span>
     </div>
   }
 
   <!-- Extracted preview -->
   @if (preview().length > 0) {
-    <section>
-      <h2 class="sec-title">📋 Extracted Questions Preview</h2>
+    <section class="content-section">
+      <h2 class="sec-title">Recently Ingested Questions</h2>
       <div class="grid">
         @for (q of preview(); track q.id) {
           <div class="qcard">
             <div class="qcard-top">
-              <span>{{ q.questionType === 'CODING' ? '💻' : '📝' }}</span>
+              <span class="type-badge">{{ q.questionType === 'CODING' ? 'Coding' : 'Theory' }}</span>
               <span class="badge" [class]="diffClass(q.difficulty)">{{ q.difficulty }}</span>
               <span class="badge cat">{{ q.category }}</span>
             </div>
@@ -75,24 +103,35 @@
   }
 
   <!-- Uploaded PDFs -->
-  <section>
-    <h2 class="sec-title">📚 PDFs in Bank</h2>
+  <section class="content-section">
+    <h2 class="sec-title">Uploaded Document Sources</h2>
     @if (loadingSrc()) {
-      <p class="muted">Loading…</p>
+      <p class="muted">Loading document sources...</p>
     } @else if (sources().length === 0) {
-      <div class="empty">No PDFs uploaded yet. Add your first PDF above.</div>
+      <div class="empty">No document sources uploaded yet. Add a technical PDF above.</div>
     } @else {
       <div class="sources">
         @for (src of sources(); track src.filename) {
           <div class="src-row">
             <div class="src-info">
-              <span class="src-icon">📄</span>
+              <div class="doc-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
               <div>
                 <p class="src-name">{{ src.filename }}</p>
-                <p class="src-cnt">{{ src.count }} questions extracted</p>
+                <p class="src-cnt">{{ src.count }} questions indexed</p>
               </div>
             </div>
-            <button class="del-btn" (click)="deleteSource(src.filename)">🗑 Remove</button>
+            <button class="del-btn" (click)="deleteSource(src.filename)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+              Remove
+            </button>
           </div>
         }
       </div>
