@@ -88,15 +88,7 @@ export class InterviewSetupComponent {
             }
 
             console.log('[Setup] Session created:', sessionId, '— navigating to session...');
-            this.router.navigate(['/interview', sessionId]).then(ok => {
-              if (!ok) {
-                console.warn('[Setup] router.navigate returned false — falling back to window.location.href');
-                window.location.href = `/interview/${sessionId}`;
-              }
-            }).catch(navErr => {
-              console.warn('[Setup] router.navigate error, using window.location.href:', navErr);
-              window.location.href = `/interview/${sessionId}`;
-            });
+            this.router.navigate(['/interview', sessionId]);
           },
           error: (err) => {
             console.error('[Setup] Session start error:', err);
@@ -123,8 +115,6 @@ export class InterviewSetupComponent {
     sessionStorage.setItem('experienceLevel', this.experienceLevel());
     sessionStorage.setItem('interviewType',   this.type());
     sessionStorage.setItem('interviewMode',   this.mode());
-    this.router.navigate(['/interview', 'demo']).catch(() => {
-      window.location.href = '/interview/demo';
-    });
+    this.router.navigate(['/interview', 'demo']);
   }
 }

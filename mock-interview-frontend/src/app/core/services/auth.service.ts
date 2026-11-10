@@ -29,12 +29,12 @@ export class AuthService {
   readonly user            = this._user.asReadonly();
   readonly loading         = this._loading.asReadonly();
   readonly isAuthenticated = computed(() => {
-    const user = this._user();
-    if (!user) return false;
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) return false;
     if (token === DEMO_TOKEN) return true;
-    return this.decodeJwt(token) !== null;
+    const user = this._user();
+    if (!user) return false;
+    return true;
   });
 
   constructor(private http: HttpClient, private router: Router) {}
@@ -168,10 +168,16 @@ export class AuthService {
       if (parts.length < 2) return null;
       const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
       const pad = b64.padEnd(b64.length + (4 - (b64.length % 4)) % 4, '=');
-      const payload = JSON.parse(atob(pad));
+      const json = decodeURIComponent(
+        atob(pad)
+          .split('')
+          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      const payload = JSON.parse(json);
 
-      // Guard: check if the token has expired
-      if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      // Guard: check if the token has expired (allow 60s clock skew buffer)
+      if (payload.exp && (payload.exp * 1000 + 60000) <= Date.now()) {
         return null;
       }
 
@@ -207,12 +213,14 @@ export class AuthService {
         return raw ? JSON.parse(raw) : DEMO_USER;
       }
       const decoded = this.decodeJwt(token);
-      if (!decoded) {
-        // Token is expired — clear local storage so stale credentials don't cause 401 loops
-        this.logoutLocal();
-        return null;
+      if (decoded) return decoded;
+
+      // Fallback: if token expired or could not decode, check if cached user is in localStorage
+      const raw = localStorage.getItem(USER_KEY);
+      if (raw) {
+        try { return JSON.parse(raw); } catch {}
       }
-      return decoded;
+      return null;
     } catch { return null; }
   }
 }
