@@ -32,21 +32,22 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isDemo = token === DEMO_TOKEN;
 
   // Endpoints that should NOT have the current Authorization header attached
-  const isAuthEndpoint =
+  const isNoAuthHeaderEndpoint =
     req.url.includes('/auth/login') ||
     req.url.includes('/auth/register') ||
     req.url.includes('/auth/refresh') ||
     req.url.includes('/auth/logout');
 
   // Attach Bearer token to all requests except auth endpoints and demo mode
-  const authReq = token && !isDemo && !isAuthEndpoint
+  const authReq = token && !isDemo && !isNoAuthHeaderEndpoint
     ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
     : req;
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // In demo mode or auth endpoints, propagate error directly
-      if (isDemo || isAuthEndpoint) {
+      // In demo mode or any auth service endpoint (/api/auth/*), propagate error directly
+      // Never trigger refresh loops or logout redirects for auth requests
+      if (isDemo || req.url.includes('/auth/')) {
         return throwError(() => error);
       }
 
@@ -77,9 +78,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
               isRefreshing = false;
               refreshTokenSubject.next(null);
 
-              // Don't redirect if candidate is in the middle of an interview session
-              if (router.url.startsWith('/interview/') && router.url !== '/interview/new') {
-                console.warn('[AuthInterceptor] Refresh failed inside active interview — staying on page.');
+              // Don't redirect if candidate is in the interview flow (setup or active session)
+              if (router.url.includes('/interview')) {
+                console.warn('[AuthInterceptor] Refresh failed inside interview flow — staying on page.');
                 return throwError(() => refreshError);
               }
 

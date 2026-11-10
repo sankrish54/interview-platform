@@ -30,11 +30,7 @@ export class AuthService {
   readonly loading         = this._loading.asReadonly();
   readonly isAuthenticated = computed(() => {
     const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) return false;
-    if (token === DEMO_TOKEN) return true;
-    const user = this._user();
-    if (!user) return false;
-    return true;
+    return !!token;
   });
 
   constructor(private http: HttpClient, private router: Router) {}
@@ -47,7 +43,7 @@ export class AuthService {
     return this.http.post<ApiResponse<AuthTokens>>(`${this.baseUrl}/register`, { email, password, fullName })
       .pipe(
         tap({
-          next: (res) => { this.persistTokens(res.data); this.fetchMe(); },
+          next: (res) => { this.persistTokens(res.data, email, fullName); this.fetchMe(); },
           error: () => this._loading.set(false),
           complete: () => this._loading.set(false)
         }),
@@ -73,7 +69,7 @@ export class AuthService {
     return this.http.post<ApiResponse<AuthTokens>>(`${this.baseUrl}/login`, { email, password })
       .pipe(
         tap({
-          next: (res) => { this.persistTokens(res.data); this.fetchMe(); },
+          next: (res) => { this.persistTokens(res.data, email); this.fetchMe(); },
           error: () => this._loading.set(false),
           complete: () => this._loading.set(false)
         }),
@@ -151,8 +147,10 @@ export class AuthService {
   private fetchMe(): void {
     this.http.get<ApiResponse<User>>(`${this.baseUrl}/me`).subscribe({
       next: (res) => {
-        this._user.set(res.data);
-        localStorage.setItem(USER_KEY, JSON.stringify(res.data));
+        if (res?.data) {
+          this._user.set(res.data);
+          localStorage.setItem(USER_KEY, JSON.stringify(res.data));
+        }
       },
       error: () => {
         // If /me fails but we have a saved user, keep it
@@ -168,21 +166,18 @@ export class AuthService {
       if (parts.length < 2) return null;
       const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
       const pad = b64.padEnd(b64.length + (4 - (b64.length % 4)) % 4, '=');
-      const json = decodeURIComponent(
-        atob(pad)
-          .split('')
-          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join('')
-      );
-      const payload = JSON.parse(json);
-
-      // Guard: check if the token has expired (allow 60s clock skew buffer)
-      if (payload.exp && (payload.exp * 1000 + 60000) <= Date.now()) {
-        return null;
+      
+      let payload: any;
+      try {
+        payload = JSON.parse(atob(pad));
+      } catch {
+        payload = JSON.parse(decodeURIComponent(escape(atob(pad))));
       }
 
+      if (!payload || typeof payload !== 'object') return null;
+
       return {
-        id:        payload.sub      ?? '',
+        id:        payload.sub      ?? payload.id ?? '',
         email:     payload.email    ?? '',
         fullName:  payload.fullName ?? payload.name ?? payload.email ?? 'Candidate',
         role:      payload.role     ?? 'CANDIDATE',
@@ -193,15 +188,31 @@ export class AuthService {
     }
   }
 
-  private persistTokens(tokens: AuthTokens): void {
+  private persistTokens(tokens: AuthTokens, fallbackEmail?: string, fallbackName?: string): void {
+    if (!tokens?.accessToken) return;
     localStorage.setItem(TOKEN_KEY,   tokens.accessToken);
-    localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
-
-    const user = this.decodeJwt(tokens.accessToken);
-    if (user) {
-      localStorage.setItem(USER_KEY, JSON.stringify(user));
-      this._user.set(user);
+    if (tokens.refreshToken) {
+      localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
     }
+
+    let user = this.decodeJwt(tokens.accessToken);
+    if (!user) {
+      const raw = localStorage.getItem(USER_KEY);
+      if (raw) {
+        try { user = JSON.parse(raw); } catch {}
+      }
+    }
+    if (!user) {
+      user = {
+        id: 'user',
+        email: fallbackEmail || 'candidate@interviewai.dev',
+        fullName: fallbackName || fallbackEmail?.split('@')[0] || 'Candidate',
+        role: 'CANDIDATE',
+        createdAt: new Date().toISOString()
+      };
+    }
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    this._user.set(user);
   }
 
   private loadUser(): User | null {
@@ -212,15 +223,21 @@ export class AuthService {
         const raw = localStorage.getItem(USER_KEY);
         return raw ? JSON.parse(raw) : DEMO_USER;
       }
-      const decoded = this.decodeJwt(token);
-      if (decoded) return decoded;
-
-      // Fallback: if token expired or could not decode, check if cached user is in localStorage
       const raw = localStorage.getItem(USER_KEY);
       if (raw) {
-        try { return JSON.parse(raw); } catch {}
+        try {
+          const user = JSON.parse(raw);
+          if (user && user.email) return user;
+        } catch {}
+      }
+      const decoded = this.decodeJwt(token);
+      if (decoded) {
+        localStorage.setItem(USER_KEY, JSON.stringify(decoded));
+        return decoded;
       }
       return null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 }
