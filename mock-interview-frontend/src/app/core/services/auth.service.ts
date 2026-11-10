@@ -188,7 +188,12 @@ export class AuthService {
     }
   }
 
-  private persistTokens(tokens: AuthTokens, fallbackEmail?: string, fallbackName?: string): void {
+  // ── Token persistence & user extraction ──────────────────────────────────────
+  private persistTokens(
+    tokens: AuthTokens,
+    fallbackEmail?: string,
+    fallbackName?: string
+  ): void {
     if (!tokens?.accessToken) return;
     localStorage.setItem(TOKEN_KEY,   tokens.accessToken);
     if (tokens.refreshToken) {

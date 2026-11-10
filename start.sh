@@ -6,6 +6,8 @@ lsof -ti :6379 -ti :8080 -ti :8081 -ti :8082 -ti :8083 -ti :8084 -ti :8085 -ti :
 sleep 2
 
 export JAVA_HOME="/Users/santhoshkrishnareddygudimetla/Library/Java/JavaVirtualMachines/ms-21.0.11/Contents/Home"
+export JWT_SECRET="${JWT_SECRET:-interview-ai-super-secret-jwt-key-change-in-prod-256bit}"
+export GEMINI_API_KEY="${GEMINI_API_KEY:-}"
 BASE="/Users/santhoshkrishnareddygudimetla/.gemini/antigravity/scratch/mock-interview-platform/backend"
 FRONTEND="/Users/santhoshkrishnareddygudimetla/.gemini/antigravity/scratch/mock-interview-platform/mock-interview-frontend"
 
@@ -21,7 +23,6 @@ nohup "$JAVA_HOME/bin/java" -jar "$BASE/auth-service/target/auth-service-0.0.1-S
   --spring.datasource.password=mip_password \
   --spring.jpa.hibernate.ddl-auto=update \
   --spring.flyway.enabled=false \
-  --jwt.secret=interview-ai-super-secret-jwt-key-change-in-prod-256bit \
   --server.port=8081 > /tmp/auth.log 2>&1 &
 
 echo "🟣 Starting Interview Service (8082)..."
@@ -31,7 +32,6 @@ nohup "$JAVA_HOME/bin/java" -jar "$BASE/interview-service/target/interview-servi
   --spring.datasource.password=mip_password \
   --spring.jpa.hibernate.ddl-auto=update \
   --spring.flyway.enabled=false \
-  --jwt.secret=interview-ai-super-secret-jwt-key-change-in-prod-256bit \
   --server.port=8082 > /tmp/interview.log 2>&1 &
 
 echo "🟡 Starting Session Service (8083)..."
@@ -41,7 +41,6 @@ nohup "$JAVA_HOME/bin/java" -jar "$BASE/session-service/target/session-service-0
   --spring.datasource.password=mip_password \
   --spring.jpa.hibernate.ddl-auto=update \
   --spring.flyway.enabled=false \
-  --jwt.secret=interview-ai-super-secret-jwt-key-change-in-prod-256bit \
   --server.port=8083 > /tmp/session.log 2>&1 &
 
 echo "🟠 Starting Scoring Service (8084)..."
@@ -51,8 +50,6 @@ nohup "$JAVA_HOME/bin/java" -jar "$BASE/scoring-service/target/scoring-service-0
   --spring.datasource.password=mip_password \
   --spring.jpa.hibernate.ddl-auto=update \
   --spring.flyway.enabled=false \
-  --jwt.secret=interview-ai-super-secret-jwt-key-change-in-prod-256bit \
-  --gemini.api-key=AIzaSyDcfRCkvfqr7ELKwvBq-j86IJRtfn0IH_M \
   --gemini.model=gemini-2.5-flash \
   --server.port=8084 > /tmp/scoring.log 2>&1 &
 
@@ -63,7 +60,6 @@ nohup "$JAVA_HOME/bin/java" -jar "$BASE/reporting-service/target/reporting-servi
   --spring.datasource.password=mip_password \
   --spring.jpa.hibernate.ddl-auto=update \
   --spring.flyway.enabled=false \
-  --jwt.secret=interview-ai-super-secret-jwt-key-change-in-prod-256bit \
   --server.port=8085 > /tmp/reporting.log 2>&1 &
 
 echo "🌐 Starting API Gateway (8080)..."
