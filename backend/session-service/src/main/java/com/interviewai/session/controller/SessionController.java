@@ -39,10 +39,19 @@ public class SessionController {
     /**
      * GET /sessions/{sessionId}
      * Returns session info including Jitsi room and status.
+     * Only the candidate who owns the session (or an ADMIN) may view it.
      */
     @GetMapping("/{sessionId}")
     public ResponseEntity<Session> getSession(@PathVariable UUID sessionId) {
-        return ResponseEntity.ok(sessionService.getSession(sessionId));
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        Session session = sessionService.getSession(sessionId);
+        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin && !session.getCandidateId().toString().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "You are not authorized to view this session");
+        }
+        return ResponseEntity.ok(session);
     }
 
     /**
@@ -54,7 +63,9 @@ public class SessionController {
     public ResponseEntity<Session> endSession(@PathVariable UUID sessionId) {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
         Session session = sessionService.getSession(sessionId);
-        if (!session.getCandidateId().toString().equals(userId)) {
+        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin && !session.getCandidateId().toString().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "You are not authorized to end this session");
         }
@@ -64,9 +75,18 @@ public class SessionController {
     /**
      * GET /sessions/{sessionId}/timer
      * Returns remaining seconds for a running session.
+     * Only the candidate who owns the session (or an ADMIN) may view it.
      */
     @GetMapping("/{sessionId}/timer")
     public ResponseEntity<Map<String, Long>> getTimer(@PathVariable UUID sessionId) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        Session session = sessionService.getSession(sessionId);
+        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin && !session.getCandidateId().toString().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "You are not authorized to view this timer");
+        }
         long remaining = sessionService.getRemainingSeconds(sessionId);
         return ResponseEntity.ok(Map.of("remainingSeconds", remaining));
     }

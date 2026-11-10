@@ -125,9 +125,9 @@ public class ScoringService {
         double problemUnderstanding = toDouble(codeReview.getOrDefault("correctnessScore",   70));
         double communication        = toDouble(transcriptR.getOrDefault("clarityScore",       70));
         double confidence           = toDouble(transcriptR.getOrDefault("confidenceScore",    70));
-        // Timeliness: bonus for finishing early, full marks if within 80% of time
+        // Timeliness: bonus for finishing early, full marks if within 80% of time, clamped between 0 and 100
         double timeliness = totalMin > 0
-            ? Math.min(100, 70 + (double)(totalMin - usedMin) / totalMin * 30)
+            ? Math.max(0.0, Math.min(100.0, 70.0 + (double)(totalMin - usedMin) / totalMin * 30.0))
             : 80.0;
 
         return List.of(

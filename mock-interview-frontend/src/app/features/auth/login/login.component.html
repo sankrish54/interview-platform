@@ -10,7 +10,7 @@
     <!-- Session expired banner -->
     @if (sessionExpired()) {
       <div class="session-expired-banner" role="alert">
-        ⏰ <strong>Session expired.</strong> Please log in again to continue.
+        ⏰ <strong>Your session timed out.</strong> Sign back in whenever you're ready!
       </div>
     }
 
@@ -35,8 +35,8 @@
     <!-- Card -->
     <div class="auth-card glass-card">
       <div class="auth-card-header">
-        <h2>Welcome back</h2>
-        <p>Sign in to your account to continue</p>
+        <h2>Welcome back!</h2>
+        <p>Ready to practice and ace your next technical round?</p>
       </div>
 
       <!-- Demo banner -->
@@ -44,7 +44,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
           <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
         </svg>
-        <span>Try with <strong>Demo Account</strong> — click to auto-fill</span>
+        <span>Want a quick test drive? Click to fill <strong>Demo Credentials</strong> ✨</span>
       </div>
 
       <!-- Error -->
@@ -110,9 +110,9 @@
         <button type="submit" class="btn btn-primary w-full btn-lg" [disabled]="auth.loading()">
           @if (auth.loading()) {
             <span class="spinner"></span>
-            Signing in...
+            Signing you in...
           } @else {
-            Sign in
+            Let's Go
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
               <path d="M5 12h14M12 5l7 7-7 7"/>
             </svg>

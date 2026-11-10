@@ -26,10 +26,22 @@ public class ReportController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Report generated", report));
     }
 
-    /** Get report by session ID */
+    /** Get report by session ID — candidate owner or ADMIN only */
     @GetMapping("/session/{sessionId}")
-    public ResponseEntity<ApiResponse<Report>> getBySession(@PathVariable UUID sessionId) {
-        return ResponseEntity.ok(ApiResponse.ok(reportingService.getBySessionId(sessionId)));
+    public ResponseEntity<ApiResponse<Report>> getBySession(
+        @PathVariable UUID sessionId,
+        @AuthenticationPrincipal String userId,
+        org.springframework.security.core.Authentication auth
+    ) {
+        Report report = reportingService.getBySessionId(sessionId);
+        boolean isAdmin = auth != null && auth.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin && report.getCandidateId() != null && !report.getCandidateId().toString().equals(userId)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.FORBIDDEN, "You are not authorized to view this report"
+            );
+        }
+        return ResponseEntity.ok(ApiResponse.ok(report));
     }
 
     /** Dashboard stats for the authenticated user */

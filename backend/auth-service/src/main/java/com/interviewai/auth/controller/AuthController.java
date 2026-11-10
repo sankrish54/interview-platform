@@ -50,12 +50,17 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<TokenResponse>> refresh(@Valid @RequestBody RefreshRequest req) {
-        // Validate refresh token, issue new pair
+        // Validate refresh token signature & expiry
         if (!jwtTokenProvider.validateToken(req.getRefreshToken())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Invalid or expired refresh token"));
         }
-        String userId = jwtTokenProvider.getUserId(req.getRefreshToken()).toString();
+        var claims = jwtTokenProvider.parseClaims(req.getRefreshToken());
+        if (!"refresh".equals(claims.get("type", String.class))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error("Invalid token type: refresh token required"));
+        }
+        String userId = claims.getSubject();
         UserResponse user = authService.getMe(userId);
         // Re-issue tokens
         TokenResponse tokens = new TokenResponse(

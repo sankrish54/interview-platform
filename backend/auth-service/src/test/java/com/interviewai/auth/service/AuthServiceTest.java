@@ -20,7 +20,8 @@ class AuthServiceTest {
     private final UserRepository repository = mock(UserRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final JwtTokenProvider jwt = new JwtTokenProvider("01234567890123456789012345678901", 60000, 120000);
-    private final AuthService service = new AuthService(repository, encoder, jwt);
+    private final TokenBlacklistService blacklist = mock(TokenBlacklistService.class);
+    private final AuthService service = new AuthService(repository, encoder, jwt, blacklist);
 
     @Test void registerNormalizesInputAndIssuesTokens() {
         RegisterRequest request = new RegisterRequest();

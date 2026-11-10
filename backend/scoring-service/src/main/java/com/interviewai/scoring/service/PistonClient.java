@@ -9,6 +9,7 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -141,7 +142,7 @@ public class PistonClient {
 
         Process proc = pb.start();
 
-        // Write stdin
+        // Write stdin asynchronously
         if (stdin != null && !stdin.isBlank()) {
             try (OutputStream os = proc.getOutputStream()) {
                 os.write(stdin.getBytes());
@@ -151,14 +152,29 @@ public class PistonClient {
             proc.getOutputStream().close();
         }
 
-        // Read stdout and stderr with timeout
-        String stdout = readStream(proc.getInputStream());
-        String stderr = readStream(proc.getErrorStream());
+        // Drain stdout and stderr asynchronously to prevent pipe buffer deadlock
+        CompletableFuture<String> stdoutFuture = CompletableFuture.supplyAsync(() -> readStream(proc.getInputStream()));
+        CompletableFuture<String> stderrFuture = CompletableFuture.supplyAsync(() -> readStream(proc.getErrorStream()));
 
         boolean finished = proc.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
         if (!finished) {
             proc.destroyForcibly();
-            return new ExecutionResult("Time Limit Exceeded", stdout, "Process timed out after " + TIMEOUT_SECONDS + "s", elapsed(start), "—");
+            stdoutFuture.cancel(true);
+            stderrFuture.cancel(true);
+            return new ExecutionResult("Time Limit Exceeded", "", "Process timed out after " + TIMEOUT_SECONDS + "s", elapsed(start), "—");
+        }
+
+        String stdout;
+        String stderr;
+        try {
+            stdout = stdoutFuture.get(1, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            stdout = "";
+        }
+        try {
+            stderr = stderrFuture.get(1, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            stderr = "";
         }
 
         int exit = proc.exitValue();

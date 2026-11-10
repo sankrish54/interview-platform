@@ -34,6 +34,16 @@ public class SessionWebSocketHandler {
         @Payload Map<String, String> payload,
         Principal principal
     ) {
+        if (principal != null) {
+            var session = sessionService.getSession(sessionId);
+            boolean isCandidate = session.getCandidateId().toString().equals(principal.getName());
+            boolean isInterviewer = session.getInterviewerId() != null && session.getInterviewerId().toString().equals(principal.getName());
+            if (!isCandidate && !isInterviewer) {
+                log.warn("Unauthorized code update attempt on session {} by user {}", sessionId, principal.getName());
+                return;
+            }
+        }
+
         // Persist snapshot asynchronously
         String code     = payload.getOrDefault("code", "");
         String language = payload.getOrDefault("language", "java");
@@ -72,6 +82,13 @@ public class SessionWebSocketHandler {
         @DestinationVariable UUID sessionId,
         Principal principal
     ) {
+        if (principal != null) {
+            var session = sessionService.getSession(sessionId);
+            if (!session.getCandidateId().toString().equals(principal.getName())) {
+                log.warn("Unauthorized session termination attempt on session {} by user {}", sessionId, principal.getName());
+                return;
+            }
+        }
         sessionService.endSession(sessionId);
         Map<String, Object> event = Map.of(
             "type",        "SESSION_ENDED",

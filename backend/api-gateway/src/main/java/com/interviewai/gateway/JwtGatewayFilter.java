@@ -79,9 +79,15 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
         // Always add security headers to every response
         addSecurityHeaders(response);
 
-        // Allow public paths through without a token
+        // Allow public paths through without a token (strip any untrusted spoofed identity headers)
         if (isPublicPath(path)) {
-            return chain.filter(exchange);
+            ServerHttpRequest sanitized = request.mutate()
+                .headers(h -> {
+                    h.remove("X-User-Id");
+                    h.remove("X-User-Role");
+                })
+                .build();
+            return chain.filter(exchange.mutate().request(sanitized).build());
         }
 
         // Require Bearer token for all other paths

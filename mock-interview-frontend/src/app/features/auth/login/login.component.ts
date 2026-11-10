@@ -41,7 +41,7 @@ export class LoginComponent implements OnInit {
     this.sessionExpired.set(false);
     this.auth.login(this.email, this.password).subscribe({
       next: () => this.router.navigate(['/dashboard']),
-      error: (err) => this.error.set(err.error?.message || 'Invalid credentials. Please try again.')
+      error: (err) => this.error.set(err.error?.message || "Hmm, that email or password doesn't match. Give it another shot or click Demo Account.")
     });
   }
 

@@ -148,6 +148,7 @@ public class PdfQuestionController {
 
     // ── Delete a source PDF's questions ──────────────────────────────────
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/sources/{filename}")
     public ResponseEntity<Map<String, Object>> deleteSource(@PathVariable String filename) {
         long countBefore = pdfQuestionService.countBySource(filename);
