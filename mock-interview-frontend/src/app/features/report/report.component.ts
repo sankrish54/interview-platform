@@ -143,7 +143,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     const scores = r.scores ?? [];
     if (scores.length === 0) return;
 
-    const labels = scores.map(s => METRIC_LABELS[s.metric]);
+    const labels = scores.map(s => (METRIC_LABELS as any)[s.metric] || s.metric.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()));
     const values = scores.map(s => s.value);
 
     // Radar chart

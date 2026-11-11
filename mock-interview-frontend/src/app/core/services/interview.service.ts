@@ -120,6 +120,16 @@ export class InterviewService {
   }
 
   // ── Reports ─────────────────────────────────────────────
+  createReport(payload: {
+    sessionId: string;
+    candidateId: string;
+    scores: { metric: string; value: number; weight: number }[];
+    summary: string;
+    recommendations: string[];
+  }): Observable<ApiResponse<Report>> {
+    return this.http.post<ApiResponse<Report>>(this.reportUrl, payload);
+  }
+
   getReport(sessionId: string): Observable<ApiResponse<Report>> {
     // Backend: GET /api/reports/session/{id}
     return this.http.get<ApiResponse<Report>>(`${this.reportUrl}/session/${sessionId}`);
