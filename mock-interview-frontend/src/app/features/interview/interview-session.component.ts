@@ -2175,10 +2175,9 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
       }
     });
 
-    // If PEER mode: start countdown; if no one joins in 60s, auto-switch to AI
-    if (this.interviewMode() === 'PEER') {
-      setTimeout(() => this.startPeerWait(), 2000); // give Jitsi 2s to init first
-    }
+    // Real-time AI Interview starts directly and immediately — zero peer waiting
+    this.interviewMode.set('AI');
+    this.peerWaiting.set(false);
 
     this.loading.set(false);
 
@@ -2726,7 +2725,14 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
       this.cameraAvailable.set(true);
       this.cameraError.set(null);
       if (this.localVideoRef?.nativeElement) {
-        this.localVideoRef.nativeElement.srcObject = stream;
+        // STRICT ANTI-ECHO ISOLATION:
+        // The candidate's local video element MUST ONLY receive the video track.
+        // Stripping the audio track completely from the preview element guarantees
+        // the candidate will never hear their own voice/microphone fed back to their speakers.
+        const videoOnly = new MediaStream(stream.getVideoTracks());
+        this.localVideoRef.nativeElement.srcObject = videoOnly;
+        this.localVideoRef.nativeElement.muted = true;
+        this.localVideoRef.nativeElement.volume = 0;
       }
     } catch (err: any) {
       console.warn('[MediaStream] Camera access denied or device unavailable:', err);

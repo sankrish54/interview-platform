@@ -243,7 +243,7 @@
         </div>
         @if (!videoMinimized()) {
           <div class="video-viewport">
-            <video #localVideo autoplay playsinline muted class="camera-stream" [class.hidden]="camOff() || !cameraAvailable()"></video>
+            <video #localVideo autoplay playsinline muted [muted]="true" class="camera-stream" [class.hidden]="camOff() || !cameraAvailable()"></video>
             @if (camOff() || !cameraAvailable()) {
               <div class="video-placeholder">
                 <div class="video-avatar">
