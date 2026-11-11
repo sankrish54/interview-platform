@@ -43,10 +43,10 @@ public class QuestionGeneratorService {
         int count
     ) {
         String prompt = buildPrompt(topic, experienceLevel, interviewType, count);
-        log.info("Generating {} AI questions — topic={} level={}", count, topic, experienceLevel);
+        log.info("Generating {} AI questions — topic={} level={} type={}", count, topic, experienceLevel, interviewType);
 
         return openAiClient.generateRaw(prompt, 8192)
-            .map(json -> parseQuestions(json, count))
+            .map(json -> parseQuestions(json, count, interviewType))
             .doOnNext(qs -> log.info("Generated {} AI questions successfully", qs.size()))
             .onErrorResume(e -> {
                 log.warn("Question generation failed ({}), returning empty list for fallback", e.getMessage());
@@ -67,45 +67,81 @@ public class QuestionGeneratorService {
         };
 
         String topicContext = buildTopicContext(interviewType, topic);
+        boolean isCoding = "CODING".equalsIgnoreCase(interviewType);
+
+        if (isCoding) {
+            return """
+                You are a Principal Software Engineer and Bar Raiser at a top-tier tech company (Google, Meta, Amazon, Netflix).
+                
+                Generate exactly %d UNIQUE, EXECUTABLE CODING CHALLENGES for a real-time hands-on coding interview.
+                
+                Target Candidate Level: %s
+                Topic Area: %s
+                
+                STRICT CODING ROUND RULES:
+                1. ZERO theory questions. ZERO conceptual or essay questions. The candidate will write executable code in an interactive compiler.
+                2. Every question MUST be a concrete algorithmic / data structures programming problem (e.g. sliding window, two pointers, binary search, trees, graphs, dynamic programming, hash maps, concurrency).
+                3. The "description" field MUST be structured in clean markdown with:
+                   - Problem Statement
+                   - Input Format
+                   - Output Format
+                   - Constraints (e.g. 1 <= N <= 10^5, Time Limit: 2s)
+                   - Example 1 (Input, Expected Output, Explanation)
+                   - Example 2 (Input, Expected Output, Explanation)
+                4. The "testCases" array MUST contain 3 valid, deterministic test cases (2 visible isHidden: false, 1 hidden isHidden: true) with exact string inputs and expected outputs matching stdin/stdout.
+                5. "questionType" MUST BE "CODING" and "category" MUST BE "CODING".
+                
+                Respond ONLY with a valid JSON array (no markdown code blocks, no explanation text):
+                [
+                  {
+                    "id": "ai-<unique-6-char-hex>",
+                    "title": "<Concise Problem Title e.g. Longest Substring Without Repeating Characters>",
+                    "description": "<Structured problem statement with Input Format, Output Format, Constraints, Example 1, Example 2>",
+                    "difficulty": "<EASY|MEDIUM|HARD>",
+                    "category": "CODING",
+                    "questionType": "CODING",
+                    "tags": ["<algorithm_tag1>", "<data_structure_tag2>"],
+                    "hints": ["<practical algorithmic hint 1>", "<practical algorithmic hint 2>"],
+                    "testCases": [
+                      {"input": "<exact_stdin_input_1>", "expectedOutput": "<exact_stdout_output_1>", "isHidden": false},
+                      {"input": "<exact_stdin_input_2>", "expectedOutput": "<exact_stdout_output_2>", "isHidden": false},
+                      {"input": "<exact_stdin_input_3>", "expectedOutput": "<exact_stdout_output_3>", "isHidden": true}
+                    ]
+                  }
+                ]
+                """.formatted(count, levelContext, topicContext);
+        }
 
         return """
-            You are a senior technical interview question designer at a top tech company (Google/Amazon/Netflix/Uber level).
+            You are a Senior Java Full Stack Architect (15+ years experience) designing deep technical interview questions.
             
-            Generate exactly %d UNIQUE, FRESH interview questions for a real technical interview.
+            Generate exactly %d UNIQUE, IN-DEPTH technical interview questions for a Senior/Lead engineer.
             
             Candidate profile: %s
+            Session type: %s
             Topic area: %s
             
             CRITICAL REQUIREMENTS:
-            1. Questions must be DIFFERENT from common textbook questions — use real-world scenarios
-            2. Include SPECIFIC real company examples (e.g., "How does Netflix handle...", "Uber's surge pricing uses...", "Amazon DynamoDB's...")
-            3. Questions must be directly relevant to the topic — no generic filler
-            4. Multi-part questions with 3-4 focused sub-points (keep description under 300 words total)
-            5. Difficulty must match the experience level precisely
-            6. For coding questions: include realistic test cases with specific inputs/outputs
-            7. Mix current industry trends (Kafka, Kubernetes, cloud-native, etc.) where relevant
+            1. Questions must reflect real-world enterprise production systems, architecture trade-offs, and failure scenarios.
+            2. For Java Backend: dive into Spring Boot 3 internals, Java 21 Virtual Threads / Loom, Kafka event streaming & exactly-once processing, microservices resilience (circuit breakers/bulkheads), and HikariCP/JPA performance.
+            3. For System Design: cover scale (e.g., 50M RPS, multi-region replication, consensus protocols, SAGA patterns, partitioning).
+            4. "testCases" must be an empty array [] for theory/architectural questions.
             
-            Respond ONLY with a valid JSON array (no markdown, no explanation):
+            Respond ONLY with a valid JSON array (no markdown code blocks, no explanation):
             [
               {
                 "id": "ai-<unique-6-char-hex>",
-                "title": "<concise question title>",
-                "description": "<multi-part question with 3-4 sub-points and real examples, concise — max 200 words>",
+                "title": "<Concise Architectural Question Title>",
+                "description": "<In-depth multi-part real-world scenario with 3-4 concrete technical sub-points>",
                 "difficulty": "<EASY|MEDIUM|HARD>",
-                "category": "<CODING|DESIGN|BEHAVIORAL|JAVA_BACKEND>",
-                "questionType": "<CODING|THEORY>",
+                "category": "%s",
+                "questionType": "THEORY",
                 "tags": ["<tag1>", "<tag2>", "<tag3>"],
-                "hints": ["<hint1>", "<hint2>"],
-                "testCases": [
-                  {"input": "<input>", "expectedOutput": "<output>", "isHidden": false}
-                ]
+                "hints": ["<architectural hint 1>", "<architectural hint 2>"],
+                "testCases": []
               }
             ]
-            
-            For THEORY questions, testCases should be an empty array [].
-            For CODING questions, include 2-3 meaningful test cases.
-            Make each question UNIQUE — no duplicates, no overlap.
-            """.formatted(count, levelContext, topicContext);
+            """.formatted(count, levelContext, interviewType, topicContext, interviewType);
     }
 
     private String buildTopicContext(String interviewType, String topic) {
@@ -170,7 +206,7 @@ public class QuestionGeneratorService {
     // ── JSON Parsing ────────────────────────────────────────────────────────
 
     @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> parseQuestions(String raw, int expectedCount) {
+    private List<Map<String, Object>> parseQuestions(String raw, int expectedCount, String interviewType) {
         try {
             // Strip markdown code fences if Gemini adds them
             String json = raw.trim();
@@ -203,21 +239,42 @@ public class QuestionGeneratorService {
                 jsonArray, new TypeReference<List<Map<String, Object>>>() {}
             );
 
+            boolean isCodingSession = "CODING".equalsIgnoreCase(interviewType);
+
             questions.forEach(q -> {
                 String id = String.valueOf(q.getOrDefault("id", ""));
                 if (!id.startsWith("ai-")) {
                     q.put("id", "ai-" + UUID.randomUUID().toString().substring(0, 8));
                 }
                 q.putIfAbsent("hints",       List.of());
-                q.putIfAbsent("testCases",   List.of());
                 q.putIfAbsent("tags",        List.of());
                 q.putIfAbsent("description", "");
                 q.putIfAbsent("difficulty",  "MEDIUM");
-                q.putIfAbsent("category",    "CODING");
-                q.putIfAbsent("questionType","THEORY");
+
+                if (isCodingSession) {
+                    q.put("category", "CODING");
+                    q.put("questionType", "CODING");
+                    // Ensure testCases exist for coding challenges
+                    Object tc = q.get("testCases");
+                    if (!(tc instanceof List) || ((List<?>) tc).isEmpty()) {
+                        q.put("testCases", List.of(
+                            Map.of("input", "5", "expectedOutput", "5", "isHidden", false),
+                            Map.of("input", "10", "expectedOutput", "10", "isHidden", true)
+                        ));
+                    }
+                } else if ("DESIGN".equalsIgnoreCase(interviewType) || "JAVA_BACKEND".equalsIgnoreCase(interviewType)) {
+                    q.put("category", interviewType);
+                    q.put("questionType", "THEORY");
+                    q.put("testCases", List.of());
+                } else {
+                    q.putIfAbsent("category", "CODING");
+                    q.putIfAbsent("questionType", "THEORY");
+                    q.putIfAbsent("testCases", List.of());
+                }
             });
 
-            log.info("Parsed {} AI questions from Gemini (requested {})", questions.size(), expectedCount);
+            log.info("Parsed {} AI questions from Gemini for session type {} (requested {})",
+                questions.size(), interviewType, expectedCount);
             return questions;
 
         } catch (Exception e) {

@@ -1835,103 +1835,107 @@ function buildSessionPlan(
   const java    = shuffle(THEORY_JAVA);
   const spring  = shuffle(THEORY_SPRING);
   const design  = shuffle(THEORY_DESIGN);
-  const behav   = shuffle(THEORY_BEHAVIORAL);
-  const dsa     = shuffle(THEORY_DSA);
   const ms      = shuffle(THEORY_MICROSERVICES);
   const kafka   = shuffle(THEORY_KAFKA);
 
-  const totalSlots = timeLimitMin <= 15 ? 3
-    : timeLimitMin <= 30 ? 5
-    : timeLimitMin <= 45 ? 8
-    : timeLimitMin <= 60 ? 10
-    : 14;
+  // ── 1. CODING ROUND (100% Executable Programming Challenges) ───────────
+  // A production-grade coding round has ZERO theory questions.
+  // Timing reflects top-tier engineering standards (15-25 min per coding problem):
+  // 15 min: 1 problem
+  // 30 min: 2 problems (Warmup + Core)
+  // 45 min: 2 problems (Warmup + Core)
+  // 60 min: 3 problems (Warmup + Core + Advanced)
+  // 90 min: 3-4 problems
+  if (interviewType === 'CODING') {
+    const slots = timeLimitMin <= 15 ? 1
+      : timeLimitMin <= 45 ? 2
+      : timeLimitMin <= 60 ? 3
+      : 4;
 
-  // Difficulty ratios: returns [easy, medium, hard] counts for coding slots
-  const codingRatio = (slots: number): [number, number, number] => {
+    let selected: Question[] = [];
     switch (experienceLevel) {
-      case 'FRESHER': return [slots, 0, 0];
-      case 'JUNIOR':  return [Math.ceil(slots * 0.6), Math.floor(slots * 0.4), 0];
-      case 'MID':     return [Math.ceil(slots * 0.3), Math.ceil(slots * 0.5), Math.floor(slots * 0.2)];
-      case 'SENIOR':  return [1, Math.ceil(slots * 0.4), Math.floor(slots * 0.6)];
-      case 'LEAD':    return [0, Math.ceil(slots * 0.3), Math.floor(slots * 0.7)];
-      default:        return [Math.ceil(slots * 0.3), Math.ceil(slots * 0.5), Math.floor(slots * 0.2)];
+      case 'FRESHER':
+        selected = [easy[0], easy[1] ?? medium[0], medium[0], easy[2] ?? medium[1]];
+        break;
+      case 'JUNIOR':
+        selected = [easy[0], medium[0], medium[1], medium[2] ?? easy[1]];
+        break;
+      case 'MID':
+        selected = [medium[0], medium[1], hard[0] ?? medium[2], medium[3] ?? easy[0]];
+        break;
+      case 'SENIOR':
+        selected = [medium[0], hard[0], hard[1] ?? medium[1], hard[2] ?? medium[2]];
+        break;
+      case 'LEAD':
+        selected = [medium[0], hard[0], hard[1] ?? medium[1], hard[2] ?? hard[0]];
+        break;
+      default:
+        selected = [medium[0], medium[1], hard[0], medium[2]];
+        break;
     }
-  };
 
-  // Theory question mix by experience
-  const theoryForLevel = (): Question[] => {
-    switch (experienceLevel) {
-      case 'FRESHER': return [java[0], dsa[0]].filter(Boolean);
-      case 'JUNIOR':  return [java[0], dsa[0], java[1]].filter(Boolean);
-      case 'MID':     return [java[0], spring[0], dsa[0], behav[0]].filter(Boolean);
-      case 'SENIOR':  return [design[0], spring[0], java[0], behav[0], dsa[0]].filter(Boolean);
-      case 'LEAD':    return [design[0], design[1] ?? design[0], behav[0], behav[1] ?? behav[0], spring[0]].filter(Boolean);
-      default:        return [java[0], spring[0], dsa[0], behav[0]].filter(Boolean);
-    }
-  };
+    return selected.filter(Boolean).slice(0, slots).map(q => ({
+      ...q,
+      questionType: 'CODING' as const,
+      category: 'CODING' as const
+    }));
+  }
 
-  let codingQuestions: Question[] = [];
-  let theoryQuestions: Question[]  = [];
-
+  // ── 2. SYSTEM DESIGN & ARCHITECTURE ROUND ─────────────────────────────
   if (interviewType === 'DESIGN') {
-    // System Design round: only system design + behavioral + spring theory (no coding)
-    theoryQuestions = shuffle([...THEORY_DESIGN, ...THEORY_BEHAVIORAL, ...THEORY_SPRING])
-      .slice(0, totalSlots);
+    const slots = timeLimitMin <= 15 ? 1
+      : timeLimitMin <= 30 ? 2
+      : timeLimitMin <= 45 ? 2
+      : timeLimitMin <= 60 ? 3
+      : 4;
 
-  } else if (interviewType === 'JAVA_BACKEND') {
-    // Java Backend = 100% theory: Spring Boot + Microservices + Kafka + Java core + Behavioral
-    // No coding questions — this is a backend concepts interview
-    const perCategory = Math.ceil(totalSlots / 5);
+    return shuffle([...THEORY_DESIGN]).slice(0, slots).map(q => ({
+      ...q,
+      questionType: 'THEORY' as const,
+      category: 'DESIGN' as const
+    }));
+  }
+
+  // ── 3. JAVA BACKEND ENGINEERING ROUND ─────────────────────────────────
+  // Deep Spring Boot 3, Microservices, Kafka, JPA/Hibernate, Concurrency
+  if (interviewType === 'JAVA_BACKEND') {
+    const slots = timeLimitMin <= 15 ? 2
+      : timeLimitMin <= 30 ? 4
+      : timeLimitMin <= 45 ? 5
+      : timeLimitMin <= 60 ? 7
+      : 9;
+
+    const perCategory = Math.max(1, Math.ceil(slots / 4));
     const pool: Question[] = [
       ...spring.slice(0, perCategory + 1),
-      ...ms.slice(0, perCategory),
+      ...ms.slice(0, perCategory + 1),
       ...kafka.slice(0, perCategory),
       ...java.slice(0, perCategory),
-      ...behav.slice(0, 1),
     ];
-    theoryQuestions = shuffle(pool).slice(0, totalSlots);
-    codingQuestions = [];  // no coding for Java backend round
 
-  } else if (interviewType === 'CODING') {
-    const codingSlots = Math.ceil(totalSlots * 0.55);
-    const [e, m, h]   = codingRatio(codingSlots);
-    codingQuestions   = [...easy.slice(0, e), ...medium.slice(0, m), ...hard.slice(0, h)].slice(0, codingSlots);
-    theoryQuestions   = theoryForLevel().slice(0, totalSlots - codingSlots);
-
-  } else {
-    // MIXED = Coding (DSA) + Java Backend (Spring/Kafka/Microservices) + System Design — all 3 pillars
-    // Split: 35% coding, 35% Java backend theory, 30% system design
-    const codingSlots  = Math.round(totalSlots * 0.35);
-    const javaSlots    = Math.round(totalSlots * 0.35);
-    const designSlots  = totalSlots - codingSlots - javaSlots;
-
-    const [e, m, h] = codingRatio(codingSlots);
-    codingQuestions = [...easy.slice(0, e), ...medium.slice(0, m), ...hard.slice(0, h)].slice(0, codingSlots);
-
-    // Java backend: Spring + Microservices + Kafka rotated
-    const javaPool: Question[] = [];
-    const perJ = Math.ceil(javaSlots / 3);
-    javaPool.push(...spring.slice(0, perJ));
-    javaPool.push(...ms.slice(0, perJ));
-    javaPool.push(...kafka.slice(0, perJ));
-    const javaTheory = shuffle(javaPool).slice(0, javaSlots);
-
-    // System design + behavioral
-    const designPool = shuffle([...design.slice(0, designSlots), ...behav.slice(0, 1)]);
-
-    // Merge all 3 streams into theory pool
-    theoryQuestions = shuffle([...javaTheory, ...designPool]).slice(0, totalSlots - codingSlots);
+    return shuffle(pool).slice(0, slots).map(q => ({
+      ...q,
+      questionType: 'THEORY' as const,
+      category: 'JAVA_BACKEND' as const
+    }));
   }
 
-  // Interleave: theory warmup then coding challenge
-  const plan: Question[] = [];
-  const maxLen = Math.max(codingQuestions.length, theoryQuestions.length);
-  for (let i = 0; i < maxLen; i++) {
-    if (theoryQuestions[i])  plan.push(theoryQuestions[i]);
-    if (codingQuestions[i])  plan.push(codingQuestions[i]);
-  }
+  // ── 4. MIXED ASSESSMENT (Coding + Java Backend + System Design) ───────
+  // Stage 1: Live Coding Challenge (Monaco IDE)
+  // Stage 2: Java Backend / Spring Boot Scenarios
+  // Stage 3: Distributed System Design
+  const codingQ = experienceLevel === 'FRESHER' || experienceLevel === 'JUNIOR'
+    ? easy[0] ?? medium[0]
+    : medium[0] ?? hard[0];
 
-  return plan.filter(Boolean);
+  const mixedPlan: Question[] = [
+    { ...codingQ, questionType: 'CODING' as const, category: 'CODING' as const },
+    { ...spring[0], questionType: 'THEORY' as const, category: 'JAVA_BACKEND' as const },
+    { ...ms[0] ?? kafka[0], questionType: 'THEORY' as const, category: 'JAVA_BACKEND' as const },
+    { ...design[0], questionType: 'THEORY' as const, category: 'DESIGN' as const }
+  ];
+
+  return mixedPlan.filter(Boolean);
 }
 
 
@@ -2179,45 +2183,54 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.loading.set(false);
 
     // ── STEP 3: Show welcome message immediately ────────────────────────────
-    const staticCodingCount = staticPlan.filter(q => q.questionType === 'CODING').length;
-    const staticTheoryCount = staticPlan.filter(q => q.questionType === 'THEORY').length;
+    let welcomeContent = '';
+    if (interviewType === 'CODING') {
+      welcomeContent = `👋 Welcome to your **Coding & Algorithms Assessment**!\n\n📋 **${staticPlan.length} programming challenges** prepared for **${levelLabel[experienceLevel] ?? experienceLevel}** seniority.\n\n💻 Write, test, and submit your code using the editor on the left. The compiler runs against automated test suites in real-time.\n\nLet's start with **"${staticPlan[0]?.title}"** (${staticPlan[0]?.difficulty}). Good luck! 🎯`;
+    } else if (interviewType === 'JAVA_BACKEND') {
+      welcomeContent = `👋 Welcome to your **Java Backend Engineering Round**!\n\n📋 **${staticPlan.length} architecture and system questions** covering Spring Boot 3, Microservices, Kafka, JPA, and Concurrency.\n\nLet's start with **"${staticPlan[0]?.title}"** (${staticPlan[0]?.difficulty}). Take your time to articulate trade-offs, architecture patterns, and resilience considerations! 🎯`;
+    } else if (interviewType === 'DESIGN') {
+      welcomeContent = `👋 Welcome to your **System Design & Distributed Systems Round**!\n\n📋 **${staticPlan.length} real-world system architecture problems** prepared for **${levelLabel[experienceLevel] ?? experienceLevel}**.\n\nLet's start with **"${staticPlan[0]?.title}"**. Cover requirements, API contracts, data models, high-level architecture, caching, and failure modes! 🏗️`;
+    } else {
+      welcomeContent = `👋 Welcome to your **Comprehensive Technical Assessment**!\n\n📋 **${staticPlan.length} multi-disciplinary questions** covering Algorithms, Java Backend, and Distributed Systems.\n\nLet's begin with **"${staticPlan[0]?.title}"**! 🎯`;
+    }
 
     this.messages.set([{
       id: '1', sessionId: this.sessionId,
       sender: 'ai', senderName: 'AI Interviewer',
-      content: `👋 Welcome! I'm preparing a personalised **${typeLabel[interviewType] ?? interviewType}** interview for a **${levelLabel[experienceLevel] ?? experienceLevel}** engineer.\n\n📋 **${staticPlan.length} questions** ready — 💻 ${staticCodingCount} coding + 📝 ${staticTheoryCount} conceptual.\n\n🤖 Generating additional AI-powered questions tailored to your level...\n\nLet's start with **"${staticPlan[0]?.title}"** (${staticPlan[0]?.difficulty}). Good luck! 🎯`,
+      content: welcomeContent,
       timestamp: Date.now()
     }]);
 
     // ── STEP 4a: Background PDF bank questions ───────────────────────────
-    // Pull up to 3 random questions from admin-uploaded PDF bank (optional)
-    this.interviewService.getPdfQuestions(3, interviewType).subscribe({
-      next: resp => {
-        const pdfQs: Question[] = ((resp as any).questions ?? []).map((q: any) => ({
-          id:           q.id ?? ('pdf-' + Math.random().toString(36).slice(2, 8)),
-          title:        q.title        || 'PDF Question',
-          description:  q.description  || '',
-          questionType: (q.questionType || 'THEORY') as any,
-          difficulty:   q.difficulty   || 'MEDIUM',
-          category:     q.category     || 'GENERAL',
-          tags:         q.tags         || [],
-          hints:        q.hints        || [],
-          testCases:    [],
-        }));
-        if (pdfQs.length > 0) {
-          // Inject after Q1 so Q1 is always static, then PDF/AI questions follow
-          const plan   = this.sessionPlan();
-          const merged = [...plan.slice(0, 2), ...pdfQs, ...plan.slice(2)];
-          this.sessionPlan.set(merged);
-          console.info(`[PDF Bank] Injected ${pdfQs.length} PDF questions into session`);
-        }
-      },
-      error: () => {} // PDF bank is optional — silently skip if empty
-    });
+    // NOTE: Only inject into theory / architecture sessions. In a CODING round,
+    // general PDF questions without runnable test cases must NEVER be injected.
+    if (interviewType !== 'CODING') {
+      this.interviewService.getPdfQuestions(3, interviewType).subscribe({
+        next: resp => {
+          const pdfQs: Question[] = ((resp as any).questions ?? []).map((q: any) => ({
+            id:           q.id ?? ('pdf-' + Math.random().toString(36).slice(2, 8)),
+            title:        q.title        || 'PDF Question',
+            description:  q.description  || '',
+            questionType: 'THEORY' as const,
+            difficulty:   q.difficulty   || 'MEDIUM',
+            category:     q.category     || interviewType,
+            tags:         q.tags         || [],
+            hints:        q.hints        || [],
+            testCases:    [],
+          }));
+          if (pdfQs.length > 0) {
+            const plan   = this.sessionPlan();
+            const merged = [...plan, ...pdfQs];
+            this.sessionPlan.set(merged);
+            console.info(`[PDF Bank] Appended ${pdfQs.length} PDF questions to session`);
+          }
+        },
+        error: () => {} // PDF bank is optional — silently skip if empty
+      });
+    }
 
     // ── STEP 4b: Background AI question generation ───────────────────────────
-    // Count = roughly 30-40% of total slots, min 2, max 5
-    const aiCount = Math.min(5, Math.max(2, Math.floor(staticPlan.length * 0.35)));
+    const aiCount = Math.min(3, Math.max(1, Math.floor(staticPlan.length * 0.35)));
     this.aiGenerating.set(true);
 
     this.interviewService.generateAiQuestions({
@@ -2235,35 +2248,37 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
       if (!response?.questions?.length) return;
 
-      // Cast AI questions to Question type (Gemini follows the same schema)
+      const isCoding = interviewType === 'CODING';
+
+      // Cast AI questions to Question type with strict type enforcement
       const aiQuestions: Question[] = (response.questions as any[]).map(q => ({
         id:           q['id']   || `ai-${Math.random().toString(36).slice(2, 8)}`,
-        title:        q['title'] || 'AI-Generated Question',
+        title:        q['title'] || 'AI-Generated Challenge',
         description:  q['description'] || '',
         difficulty:   q['difficulty'] || 'MEDIUM',
-        category:     q['category']   || 'CODING',
-        questionType: q['questionType'] || 'THEORY',
+        category:     isCoding ? 'CODING' : (q['category'] || interviewType),
+        questionType: isCoding ? 'CODING' : (q['questionType'] || 'THEORY'),
         tags:         q['tags']   || [],
         hints:        q['hints']  || [],
         testCases:    q['testCases'] || [],
       } as Question));
 
-      // Merge: insert AI questions after Q1 (current) so they appear next
-      // Interleave: [static[0], ai[0], static[1], ai[1], static[2], ai[2], ...]
-      const currentIdx  = this.questionIndex();
-      const currentQ    = this.sessionPlan().slice(0, currentIdx + 1); // already answered + current
-      const remaining   = this.sessionPlan().slice(currentIdx + 1);    // not yet asked
+      // CRITICAL: In a CODING round, only inject questions with executable test cases
+      const validAiQuestions = isCoding
+        ? aiQuestions.filter(q => q.testCases && q.testCases.length > 0)
+        : aiQuestions;
 
-      // Interleave AI questions into the remaining plan
-      const merged: Question[] = [...currentQ];
-      const maxLen = Math.max(aiQuestions.length, remaining.length);
-      for (let i = 0; i < maxLen; i++) {
-        if (aiQuestions[i]) merged.push(aiQuestions[i]);   // AI first for freshness
-        if (remaining[i])   merged.push(remaining[i]);     // then static
-      }
+      if (!validAiQuestions.length) return;
+
+      const currentIdx  = this.questionIndex();
+      const currentQ    = this.sessionPlan().slice(0, currentIdx + 1);
+      const remaining   = this.sessionPlan().slice(currentIdx + 1);
+
+      // Append AI questions after remaining static questions to preserve problem flow
+      const merged: Question[] = [...currentQ, ...remaining, ...validAiQuestions];
 
       this.sessionPlan.set(merged);
-      this.aiGeneratedCount.set(aiQuestions.length);
+      this.aiGeneratedCount.set(validAiQuestions.length);
 
       // Notify candidate in chat
       const msgs = this.messages();
@@ -2271,7 +2286,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
         id: Date.now().toString(),
         sessionId: this.sessionId,
         sender: 'ai', senderName: 'AI Interviewer',
-        content: `✨ **${aiQuestions.length} AI-generated questions** added to your session! These are freshly created for your level and topic — including real-world scenarios from companies like Netflix, Uber, Amazon, and Google. Total: **${merged.length} questions** now in queue.`,
+        content: `✨ Added **${validAiQuestions.length} dynamic ${isCoding ? 'coding challenges' : 'questions'}** tailored for ${experienceLevel} level. Total: **${merged.length} challenges** in your session queue.`,
         timestamp: Date.now()
       }]);
     });
@@ -2290,6 +2305,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.theorySubmitted.set(false);
     this.liveTranscript.set('');
     if (q.questionType === 'CODING') {
+      this.activePanel.set('code');
       if (this.monacoEditor) {
         this.monacoEditor.setValue(this.getStarterCode());
       } else {

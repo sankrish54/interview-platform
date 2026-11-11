@@ -163,7 +163,6 @@ class ScoringControllerTest {
         mockMvc.perform(get("/score/status/" + submissionId))
             .andExpect(status().isOk());
     }
-}
 
     @Test
     @WithMockUser
