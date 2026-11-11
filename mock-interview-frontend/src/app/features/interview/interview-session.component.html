@@ -229,7 +229,7 @@
         <div class="video-header">
           <span class="video-label">
             <span class="status-dot active"></span>
-            Video Chat
+            Live Proctor Feed
           </span>
           <button class="btn btn-ghost btn-icon minimize-btn" (click)="videoMinimized.set(!videoMinimized())" aria-label="Toggle video">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
@@ -242,20 +242,23 @@
           </button>
         </div>
         @if (!videoMinimized()) {
-          <div class="jitsi-container" #jitsiContainer></div>
-          <!-- Fallback placeholder when Jitsi loads -->
-          <div class="video-placeholder">
-            <div class="video-avatar">
-              {{ authService.user()?.fullName?.charAt(0) ?? 'U' }}
-            </div>
-            <p>Connecting to video...</p>
+          <div class="video-viewport">
+            <video #localVideo autoplay playsinline muted class="camera-stream" [class.hidden]="camOff() || !cameraAvailable()"></video>
+            @if (camOff() || !cameraAvailable()) {
+              <div class="video-placeholder">
+                <div class="video-avatar">
+                  {{ authService.user()?.fullName?.charAt(0) ?? 'U' }}
+                </div>
+                <p>{{ cameraError() ? cameraError() : (camOff() ? 'Camera paused' : 'Initializing webcam...') }}</p>
+              </div>
+            }
           </div>
         }
 
         <!-- Mic/Cam controls -->
         <div class="video-controls">
-          <!-- Mic: calls real Jitsi executeCommand('toggleAudio') -->
-          <button class="vc-btn" [class.muted]="micMuted()" (click)="toggleMic()" [attr.aria-label]="micMuted() ? 'Unmute mic' : 'Mute mic'">
+          <!-- Mic toggle -->
+          <button class="vc-btn" [class.muted]="micMuted()" (click)="toggleMic()" [attr.aria-label]="micMuted() ? 'Unmute microphone' : 'Mute microphone'" [title]="micMuted() ? 'Unmute microphone' : 'Mute microphone'">
             @if (micMuted()) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
                 <line x1="1" y1="1" x2="23" y2="23"/>
@@ -269,8 +272,8 @@
               </svg>
             }
           </button>
-          <!-- Camera: calls real Jitsi executeCommand('toggleVideo') -->
-          <button class="vc-btn" [class.muted]="camOff()" (click)="toggleCam()" [attr.aria-label]="camOff() ? 'Turn on camera' : 'Turn off camera'">
+          <!-- Camera toggle -->
+          <button class="vc-btn" [class.muted]="camOff()" (click)="toggleCam()" [attr.aria-label]="camOff() ? 'Turn on camera' : 'Turn off camera'" [title]="camOff() ? 'Turn on camera' : 'Turn off camera'">
             @if (camOff()) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
                 <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/>

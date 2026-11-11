@@ -12,6 +12,13 @@ LOGS="$BASE/logs"
 mkdir -p "$LOGS"
 
 # ── Configurable via environment variables (swap free → paid here) ──
+if [ -f "$BASE/.env" ]; then
+  echo "▶ Loading environment from $BASE/.env..."
+  set -a
+  source "$BASE/.env"
+  set +a
+fi
+
 DB_URL="${SPRING_DATASOURCE_URL:-jdbc:postgresql://localhost:5432/mock_interview_db}"
 DB_USER="${SPRING_DATASOURCE_USERNAME:-mip_user}"
 DB_PASS="${SPRING_DATASOURCE_PASSWORD:-mip_password}"
@@ -66,7 +73,8 @@ start_service "session"     "$BASE/backend/session-service/target/session-servic
   --spring.data.redis.host="$REDIS_HOST" \
   --spring.data.redis.port="$REDIS_PORT"
 start_service "scoring"     "$BASE/backend/scoring-service/target/scoring-service-0.0.1-SNAPSHOT.jar"     8084 \
-  --gemini.model="$GEMINI_MODEL"
+  --gemini.model="$GEMINI_MODEL" \
+  --gemini.api-key="$GEMINI_API_KEY"
 start_service "reporting"   "$BASE/backend/reporting-service/target/reporting-service-0.0.1-SNAPSHOT.jar" 8085
 
 # Gateway does not need DB connection

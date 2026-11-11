@@ -1952,7 +1952,7 @@ function buildSessionPlan(
 export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild('monacoContainer') monacoContainer!: ElementRef<HTMLDivElement>;
   @ViewChild('chatScroll')      chatScroll!:      ElementRef<HTMLDivElement>;
-  @ViewChild('jitsiContainer')  jitsiContainer!:  ElementRef<HTMLDivElement>;
+  @ViewChild('localVideo')      localVideoRef!:   ElementRef<HTMLVideoElement>;
 
   // ── Session state ───────────────────────────────────────────────────────
   sessionId = '';
@@ -2037,8 +2037,10 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   isListening = signal(false);
   speechSupported = signal(false);
 
-  // Jitsi API reference (for real mic/cam control)
-  private jitsiApi: any = null;
+  // Local media stream (Webcam & Mic proctoring)
+  mediaStream: MediaStream | null = null;
+  cameraAvailable = signal(false);
+  cameraError = signal<string | null>(null);
 
   // AI chat typing indicator
   aiTyping = signal(false);
@@ -2111,11 +2113,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
   ngAfterViewInit(): void {
     this.initMonaco().catch(e => console.warn('[Session] initMonaco failed:', e));
-    try {
-      this.initJitsi();
-    } catch (e) {
-      console.warn('[Session] initJitsi failed:', e);
-    }
+    this.initMediaStream().catch(e => console.warn('[Session] initMediaStream failed:', e));
   }
 
   // ── Load session ────────────────────────────────────────────────────────
@@ -2575,24 +2573,6 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
         this.fallbackToAiMode();
       }
     }, 1000);
-
-    // Listen for Jitsi participant join event
-    if (this.jitsiApi) {
-      this.jitsiApi.addListener('participantJoined', () => {
-        this.peerJoined.set(true);
-        this.peerWaiting.set(false);
-        clearInterval(this.peerTimer);
-        this.peerTimer = undefined;
-        // Notify in chat
-        const msgs = this.messages();
-        this.messages.set([...msgs, {
-          id: Date.now().toString(), sessionId: this.sessionId,
-          sender: 'ai', senderName: 'System',
-          content: '✅ **Peer interviewer has joined!** Your live peer interview session is now active.',
-          timestamp: Date.now()
-        }]);
-      });
-    }
   }
 
   fallbackToAiMode(): void {
@@ -2692,67 +2672,75 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   }
 
   // ── Jitsi ───────────────────────────────────────────────────────────────
-  private initJitsi(): void {
-    if (!this.jitsiContainer?.nativeElement) return;
-    const domain   = 'meet.jit.si';
-    const roomName = `InterviewAI-${this.sessionId || 'demo-' + Date.now()}`;
-
-    const initApi = () => {
-      try {
-        this.jitsiApi = new (window as any).JitsiMeetExternalAPI(domain, {
-          roomName,
-          parentNode: this.jitsiContainer.nativeElement,
-          width: '100%', height: '100%',
-          configOverwrite: { startWithAudioMuted: true, startWithVideoMuted: false },
-          interfaceConfigOverwrite: {
-            TOOLBAR_BUTTONS: ['microphone','camera','desktop','chat','tileview'],
-            SHOW_JITSI_WATERMARK: false, SHOW_BRAND_WATERMARK: false,
-          },
-          userInfo: { displayName: this.authService.user()?.fullName ?? 'Candidate' },
-        });
-        // Sync UI state when Jitsi fires its own events
-        this.jitsiApi.addListener('audioMuteStatusChanged', (e: {muted: boolean}) => {
-          this.micMuted.set(e.muted);
-        });
-        this.jitsiApi.addListener('videoMuteStatusChanged', (e: {muted: boolean}) => {
-          this.camOff.set(e.muted);
-        });
-      } catch (err) {
-        console.warn('[Jitsi] init failed', err);
+  // ── Local Media Stream (Webcam & Microphone Proctoring) ─────────────────
+  async initMediaStream(): Promise<void> {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      this.cameraError.set('Camera/microphone not supported by browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
+        audio: true
+      });
+      this.mediaStream = stream;
+      this.cameraAvailable.set(true);
+      this.cameraError.set(null);
+      if (this.localVideoRef?.nativeElement) {
+        this.localVideoRef.nativeElement.srcObject = stream;
       }
-    };
-
-    // Guard: only inject CDN script if not already loaded
-    if ((window as any).JitsiMeetExternalAPI) {
-      initApi();
-    } else {
-      const script: HTMLScriptElement = document.createElement('script');
-      script.src    = `https://${domain}/external_api.js`;
-      script.onload = () => initApi();
-      script.onerror = () => console.warn('[Jitsi] CDN unavailable — video call disabled');
-      document.head.appendChild(script);
+    } catch (err: any) {
+      console.warn('[MediaStream] Camera access denied or device unavailable:', err);
+      this.cameraAvailable.set(false);
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        this.cameraError.set('Camera access permission was denied');
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        this.cameraError.set('No camera/mic device detected');
+      } else {
+        this.cameraError.set('Camera unavailable');
+      }
     }
   }
 
-  /** Toggle microphone — controls actual Jitsi audio track */
+  /** Stop camera and mic hardware tracks cleanly */
+  private stopMediaStream(): void {
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach(track => {
+        try {
+          track.stop();
+        } catch {}
+      });
+      this.mediaStream = null;
+      this.cameraAvailable.set(false);
+    }
+  }
+
+  /** Toggle microphone hardware audio track */
   toggleMic(): void {
-    if (this.jitsiApi) {
-      this.jitsiApi.executeCommand('toggleAudio');
-      // State will be updated via the audioMuteStatusChanged listener
-    } else {
-      // Jitsi not loaded yet (e.g. offline) — toggle UI only
-      this.micMuted.update(v => !v);
+    if (this.mediaStream) {
+      const audioTracks = this.mediaStream.getAudioTracks();
+      if (audioTracks.length > 0) {
+        const newEnabled = !audioTracks[0].enabled;
+        audioTracks.forEach(t => t.enabled = newEnabled);
+        this.micMuted.set(!newEnabled);
+        return;
+      }
     }
+    this.micMuted.update(v => !v);
   }
 
-  /** Toggle camera — controls actual Jitsi video track */
+  /** Toggle webcam hardware video track */
   toggleCam(): void {
-    if (this.jitsiApi) {
-      this.jitsiApi.executeCommand('toggleVideo');
-      // State will be updated via the videoMuteStatusChanged listener
-    } else {
-      this.camOff.update(v => !v);
+    if (this.mediaStream) {
+      const videoTracks = this.mediaStream.getVideoTracks();
+      if (videoTracks.length > 0) {
+        const newEnabled = !videoTracks[0].enabled;
+        videoTracks.forEach(t => t.enabled = newEnabled);
+        this.camOff.set(!newEnabled);
+        return;
+      }
     }
+    this.camOff.update(v => !v);
   }
 
   // ── Timer ───────────────────────────────────────────────────────────────
@@ -3079,7 +3067,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.stopSpeaking();
     this.timerSub?.unsubscribe();
     this.wsService.disconnect();
-    this.jitsiApi?.dispose();
+    this.stopMediaStream();
 
     // Generate final interview report before showing done screen
     const history = this.qaHistory();
@@ -3132,7 +3120,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.wsSub?.unsubscribe();
     this.monacoEditor?.dispose();
     this.wsService.disconnect();
-    this.jitsiApi?.dispose();
+    this.stopMediaStream();
     // Remove TTS voice listener
     if (this.voicesChangedHandler) {
       window.speechSynthesis?.removeEventListener('voiceschanged', this.voicesChangedHandler);

@@ -177,14 +177,29 @@
   color: var(--text-secondary);
 }
 
-.jitsi-container {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+.video-viewport {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.camera-stream {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  display: block;
+}
+.camera-stream.hidden {
+  display: none !important;
 }
 .video-placeholder {
-  position: relative;
-  height: 180px;
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

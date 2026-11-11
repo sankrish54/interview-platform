@@ -6,6 +6,13 @@ lsof -ti :6379 -ti :8080 -ti :8081 -ti :8082 -ti :8083 -ti :8084 -ti :8085 -ti :
 sleep 2
 
 export JAVA_HOME="/Users/santhoshkrishnareddygudimetla/Library/Java/JavaVirtualMachines/ms-21.0.11/Contents/Home"
+
+if [ -f "$(dirname "$0")/.env" ]; then
+  set -a
+  source "$(dirname "$0")/.env"
+  set +a
+fi
+
 export JWT_SECRET="${JWT_SECRET:-interview-ai-super-secret-jwt-key-change-in-prod-256bit}"
 export GEMINI_API_KEY="${GEMINI_API_KEY:-}"
 BASE="/Users/santhoshkrishnareddygudimetla/.gemini/antigravity/scratch/mock-interview-platform/backend"
@@ -51,6 +58,8 @@ nohup "$JAVA_HOME/bin/java" -jar "$BASE/scoring-service/target/scoring-service-0
   --spring.jpa.hibernate.ddl-auto=update \
   --spring.flyway.enabled=false \
   --gemini.model=gemini-2.5-flash \
+  --gemini.api-key="$GEMINI_API_KEY" \
+  --jwt.secret="$JWT_SECRET" \
   --server.port=8084 > /tmp/scoring.log 2>&1 &
 
 echo "📊 Starting Reporting Service (8085)..."
