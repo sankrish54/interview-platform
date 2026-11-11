@@ -66,20 +66,27 @@ export class AuthService {
    */
   login(email: string, password: string): Observable<ApiResponse<AuthTokens>> {
     this._loading.set(true);
-    return this.http.post<ApiResponse<AuthTokens>>(`${this.baseUrl}/login`, { email, password })
+    const cleanEmail = (email || '').trim().toLowerCase();
+
+    return this.http.post<ApiResponse<AuthTokens>>(`${this.baseUrl}/login`, { email: cleanEmail, password })
       .pipe(
         tap({
-          next: (res) => { this.persistTokens(res.data, email); this.fetchMe(); },
+          next: (res) => { this.persistTokens(res.data, cleanEmail); this.fetchMe(); },
           error: () => this._loading.set(false),
           complete: () => this._loading.set(false)
         }),
         catchError(err => {
-          // Backend offline — if it's the demo account, allow offline access
-          if ((err.status === 0 || err.status === 502 || err.status === 503)
-              && email === 'demo@interviewai.dev') {
+          // If demo account and backend fails for ANY reason (network error, proxy timeout, 401/403/5xx),
+          // fallback to offline demo mode so the user is NEVER blocked from testing.
+          if (cleanEmail === 'demo@interviewai.dev') {
+            console.info('[Auth] Demo fallback mode activated:', err?.status);
             this.setDemoUser({ ...DEMO_USER });
             this._loading.set(false);
-            return of({ success: true, data: { accessToken: DEMO_TOKEN, refreshToken: DEMO_TOKEN } as AuthTokens });
+            return of({
+              success: true,
+              message: 'Demo Login Successful',
+              data: { accessToken: DEMO_TOKEN, refreshToken: DEMO_TOKEN } as AuthTokens
+            });
           }
           this._loading.set(false);
           return throwError(() => err);

@@ -34,13 +34,16 @@
       <!-- Quick Demo Login Button -->
       <button type="button" class="demo-account-btn" (click)="loginWithDemo()">
         <div class="demo-btn-left">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
             <circle cx="12" cy="7" r="4"/>
           </svg>
-          <span>Use candidate demo credentials</span>
+          <div class="demo-btn-text">
+            <span class="demo-btn-title">One-Click Candidate Demo</span>
+            <span class="demo-btn-creds">demo@interviewai.dev · demo1234</span>
+          </div>
         </div>
-        <span class="demo-btn-shortcut">Auto-fill</span>
+        <span class="demo-btn-shortcut">Sign in →</span>
       </button>
 
       <div class="auth-divider">

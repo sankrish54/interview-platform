@@ -2602,16 +2602,15 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     }
   }
 
-  /** Copy the Jitsi room name so the peer interviewer can join */
+  /** Copy direct session link so a peer interviewer can join */
   copyRoomLink(): void {
-    const roomName = `InterviewAI-${this.sessionId}`;
-    const url = `https://meet.jit.si/${roomName}`;
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/interview/${this.sessionId}` : `/interview/${this.sessionId}`;
     navigator.clipboard?.writeText(url).then(() => {
       const msgs = this.messages();
       this.messages.set([...msgs, {
         id: Date.now().toString(), sessionId: this.sessionId,
         sender: 'ai', senderName: 'System',
-        content: `📋 Room link copied! Share this with your peer interviewer:\n\`${url}\``,
+        content: `📋 Direct interview session link copied! Share this link with your peer interviewer:\n\`${url}\``,
         timestamp: Date.now()
       }]);
     }).catch(() => {
