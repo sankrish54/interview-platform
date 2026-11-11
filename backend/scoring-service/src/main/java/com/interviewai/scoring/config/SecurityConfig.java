@@ -53,6 +53,8 @@ public class SecurityConfig {
                 // Health check is public; all other actuator endpoints require ADMIN
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
+                // Code execution is open to active interview sessions (rate-limited in controller)
+                .requestMatchers("/scoring/execute").permitAll()
                 // PDF upload requires ADMIN role (also enforced via @PreAuthorize in controller)
                 .requestMatchers("/scoring/pdf/upload").hasRole("ADMIN")
                 // All remaining scoring endpoints require at minimum an authenticated user

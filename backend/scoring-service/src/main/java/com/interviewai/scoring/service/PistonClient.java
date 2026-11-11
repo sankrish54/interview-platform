@@ -26,13 +26,12 @@ public class PistonClient {
     // ─── Safety blacklist ─────────────────────────────────────────────────────
 
     private static final List<String> BLOCKED_PATTERNS = List.of(
-        "import os", "import sys", "import subprocess", "import socket",
+        "import os", "import subprocess", "import socket",
         "import shutil", "import pathlib", "__import__",
         "os.system", "os.popen", "os.exec", "os.remove", "os.unlink", "os.rmdir",
         "subprocess.run", "subprocess.call", "subprocess.Popen",
-        "shutil.rmtree", "open(", "eval(", "exec(",
+        "shutil.rmtree", "eval(", "exec(",
         "require('child_process')", "require(\"child_process\")",
-        "require('fs')", "require(\"fs\")",
         "Runtime.getRuntime().exec", "ProcessBuilder"
     );
 

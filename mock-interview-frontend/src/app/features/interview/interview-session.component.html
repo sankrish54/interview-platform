@@ -323,9 +323,10 @@
               </select>
             </div>
             <div class="toolbar-right">
-              <!-- RUN: visible test cases only -->
+              <!-- RUN: visible test cases -->
               <button class="btn btn-run btn-sm" (click)="runCode()"
-                [disabled]="isRunning() || isSubmitting()">
+                [disabled]="isRunning() || isSubmitting()"
+                title="Run visible test cases">
                 @if (isRunning()) {
                   <span class="spinner-sm"></span> Running...
                 } @else {
@@ -335,13 +336,11 @@
                   Run
                 }
               </button>
-              <!-- SUBMIT: disabled until code has been Run at least once -->
-              @if (!runResult() && !executionResult()) {
-                <span class="must-run-hint">▶ Run your code first before submitting</span>
-              }
+
+              <!-- SUBMIT: evaluates all test cases and records score -->
               <button class="btn btn-submit btn-sm" (click)="submitCode()"
-                [disabled]="isSubmitting() || isRunning() || (!runResult() && !executionResult())"
-                [title]="(!runResult() && !executionResult()) ? 'Run your code first to verify it works' : 'Submit all test cases'">
+                [disabled]="isSubmitting() || isRunning()"
+                title="Submit solution and evaluate all test cases">
                 @if (isSubmitting()) {
                   <span class="spinner-sm"></span> Submitting...
                 } @else {
@@ -354,8 +353,20 @@
             </div>
           </div>
 
-          <!-- Monaco editor -->
-          <div class="monaco-wrapper" #monacoContainer></div>
+          <!-- Monaco editor container -->
+          <div class="monaco-wrapper" #monacoContainer>
+            @if (!monacoLoaded()) {
+              <div class="editor-fallback-container">
+                <textarea
+                  class="code-fallback-textarea"
+                  [value]="currentCode()"
+                  (input)="onCodeFallbackInput($any($event.target).value)"
+                  placeholder="// Loading code editor... You can also type code directly here."
+                  spellcheck="false"
+                ></textarea>
+              </div>
+            }
+          </div>
 
           <!-- RUN results -->
           @if (runResult()) {

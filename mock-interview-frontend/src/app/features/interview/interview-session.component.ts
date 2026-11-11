@@ -1991,6 +1991,8 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   isSubmitting     = signal(false);
   runResult        = signal<any>(null);
   executionResult  = signal<any>(null);
+  monacoLoaded     = signal(false);
+  private isMonacoLoading = false;
 
   // Theory
   theoryAnswer    = signal('');
@@ -2304,10 +2306,13 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.liveTranscript.set('');
     if (q.questionType === 'CODING') {
       this.activePanel.set('code');
+      const starter = this.getStarterCode();
+      this.currentCode.set(starter);
       if (this.monacoEditor) {
-        this.monacoEditor.setValue(this.getStarterCode());
+        this.monacoEditor.setValue(starter);
+        setTimeout(() => { try { this.monacoEditor?.layout(); } catch {} }, 60);
       } else {
-        setTimeout(() => this.initMonaco().catch(() => {}), 100);
+        setTimeout(() => this.initMonaco().catch(() => {}), 60);
       }
     }
 
@@ -2617,12 +2622,27 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
   // ── Monaco ──────────────────────────────────────────────────────────────
   private async initMonaco(): Promise<void> {
+    if (!this.monacoContainer?.nativeElement) {
+      setTimeout(() => this.initMonaco(), 150);
+      return;
+    }
+    if (this.monacoEditor) {
+      this.monacoLoaded.set(true);
+      return;
+    }
+    if (this.isMonacoLoading) return;
+    this.isMonacoLoading = true;
+
     try {
-      if (!this.monacoContainer?.nativeElement) return;
-      if (this.monacoEditor) return;
       const monacoLib = await import('monaco-editor');
+      if (this.monacoEditor) {
+        this.monacoLoaded.set(true);
+        this.isMonacoLoading = false;
+        return;
+      }
+      const initialCode = this.currentCode() || this.getStarterCode();
       this.monacoEditor = monacoLib.editor.create(this.monacoContainer.nativeElement, {
-        value: this.getStarterCode(),
+        value: initialCode,
         language: this.selectedLanguage(),
         theme: 'vs-dark',
         fontSize: 14,
@@ -2642,19 +2662,35 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
         insertSpaces: true,
         formatOnPaste: true,
       });
+
       this.monacoEditor.onDidChangeModelContent(() => {
         this.currentCode.set(this.monacoEditor.getValue());
       });
+
+      this.currentCode.set(this.monacoEditor.getValue());
+      this.monacoLoaded.set(true);
+      this.isMonacoLoading = false;
+
+      // Force layout after container dimensions stabilize
+      setTimeout(() => {
+        try { this.monacoEditor?.layout(); } catch {}
+      }, 60);
     } catch (e) {
-      console.warn('[Session] Monaco init failed:', e);
+      console.warn('[Session] Monaco init failed, keeping reliable fallback editor:', e);
+      this.isMonacoLoading = false;
+      this.monacoLoaded.set(false);
     }
+  }
+
+  onCodeFallbackInput(val: string): void {
+    this.currentCode.set(val);
   }
 
   private getStarterCode(): string {
     const starters: Record<string, string> = {
       java: `import java.util.Scanner;\n\npublic class Solution {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    // Write your solution here\n    \n  }\n}`,
-      python: `import sys\ndata = sys.stdin.read().split()\n\n# Write your solution here\n`,
-      javascript: `const lines = require('fs').readFileSync('/dev/stdin','utf8').trim().split('\\n');\n\n// Write your solution here\n`,
+      python: `import sys\n\ndef solve():\n    lines = sys.stdin.read().splitlines()\n    # Write your solution here\n\nif __name__ == '__main__':\n    solve()\n`,
+      javascript: `const readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin });\nconst lines = [];\nrl.on('line', l => lines.push(l));\nrl.on('close', () => {\n  // Write your solution here\n});\n`,
       cpp: `#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n  // Write your solution here\n  return 0;\n}`,
       go: `package main\nimport "fmt"\n\nfunc main() {\n  // Write your solution here\n}`,
     };
@@ -2663,10 +2699,13 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
   changeLanguage(lang: string): void {
     this.selectedLanguage.set(lang);
+    const starter = this.getStarterCode();
+    this.currentCode.set(starter);
     if (this.monacoEditor) {
       import('monaco-editor').then(m => {
         m.editor.setModelLanguage(this.monacoEditor.getModel(), lang);
-        this.monacoEditor.setValue(this.getStarterCode());
+        this.monacoEditor.setValue(starter);
+        setTimeout(() => { try { this.monacoEditor?.layout(); } catch {} }, 50);
       });
     }
   }
@@ -2778,18 +2817,32 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   // ── Code execution ──────────────────────────────────────────────────────
   runCode(): void {
     const q = this.question();
-    const visible = q?.testCases?.filter(tc => !tc.isHidden) ?? [];
-    if (!visible.length) return;
+    const rawVisible = q?.testCases?.filter(tc => !tc.isHidden) ?? [];
+    const visible = rawVisible.length > 0 ? rawVisible : (q?.testCases?.length ? q.testCases.slice(0, 1) : [{ input: '', expectedOutput: '' }]);
+    const code = this.currentCode() || this.monacoEditor?.getValue() || this.getStarterCode();
+
     this.isRunning.set(true);
     this.runResult.set(null);
     this.interviewService.executeCode({
-      code: this.currentCode(), language: this.selectedLanguage(),
-      testCases: visible.map(tc => ({ input: tc.input, expectedOutput: tc.expectedOutput }))
+      code,
+      language: this.selectedLanguage(),
+      testCases: visible.map(tc => ({ input: tc.input || '', expectedOutput: tc.expectedOutput || '' }))
     }).subscribe({
       next: res => { this.runResult.set(res); this.isRunning.set(false); },
       error: err => {
-        this.runResult.set({ verdict: 'Error', passed: 0, total: visible.length,
-          testResults: [{ status: 'Error', passed: false, stderr: err?.message ?? 'Execution service unavailable', actualOutput: '', input: '', expectedOutput: '' }] });
+        this.runResult.set({
+          verdict: 'Error',
+          passed: 0,
+          total: visible.length,
+          testResults: [{
+            status: 'Error',
+            passed: false,
+            stderr: err?.error?.error || err?.message || 'Execution service unavailable',
+            actualOutput: '',
+            input: '',
+            expectedOutput: ''
+          }]
+        });
         this.isRunning.set(false);
       }
     });
@@ -2797,14 +2850,17 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
   submitCode(): void {
     const q = this.question();
-    const allCases = q?.testCases ?? [];
-    if (!allCases.length) return;
+    const rawCases = q?.testCases ?? [];
+    const allCases = rawCases.length > 0 ? rawCases : [{ input: '', expectedOutput: '', isHidden: false }];
+    const code = this.currentCode() || this.monacoEditor?.getValue() || this.getStarterCode();
+
     this.isSubmitting.set(true);
     this.executionResult.set(null);
     this.runResult.set(null);
     this.interviewService.executeCode({
-      code: this.currentCode(), language: this.selectedLanguage(),
-      testCases: allCases.map(tc => ({ input: tc.input, expectedOutput: tc.expectedOutput }))
+      code,
+      language: this.selectedLanguage(),
+      testCases: allCases.map(tc => ({ input: tc.input || '', expectedOutput: tc.expectedOutput || '' }))
     }).subscribe({
       next: res => {
         this.executionResult.set(res);
@@ -2823,8 +2879,19 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
         this.scrollChat();
       },
       error: err => {
-        this.executionResult.set({ verdict: 'Error', passed: 0, total: allCases.length,
-          testResults: [{ status: 'Error', passed: false, stderr: err?.message ?? 'Execution failed', actualOutput: '', input: '', expectedOutput: '' }] });
+        this.executionResult.set({
+          verdict: 'Error',
+          passed: 0,
+          total: allCases.length,
+          testResults: [{
+            status: 'Error',
+            passed: false,
+            stderr: err?.error?.error || err?.message || 'Execution service failed',
+            actualOutput: '',
+            input: '',
+            expectedOutput: ''
+          }]
+        });
         this.isSubmitting.set(false);
         this.showNextQuestion.set(true);
       }
