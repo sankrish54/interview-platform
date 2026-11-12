@@ -66,12 +66,13 @@ public class ReportingService {
 
         double avg = reports.stream().mapToDouble(Report::getTotalScore).average().orElse(0.0);
 
-        // Improvement: compare last 3 vs previous 3
+        // Improvement: compare recent vs earlier sessions
         double improvement = 0.0;
         if (reports.size() >= 2) {
-            double recent = reports.subList(0, Math.min(3, reports.size()))
+            int window = reports.size() >= 6 ? 3 : reports.size() / 2;
+            double recent = reports.subList(0, window)
                 .stream().mapToDouble(Report::getTotalScore).average().orElse(avg);
-            double earlier = reports.subList(Math.min(3, reports.size()), Math.min(6, reports.size()))
+            double earlier = reports.subList(window, Math.min(window * 2, reports.size()))
                 .stream().mapToDouble(Report::getTotalScore).average().orElse(avg);
             improvement = recent - earlier;
         }

@@ -16,6 +16,12 @@ class ScoringServiceTest {
     private final ScoreRepository repository = mock(ScoreRepository.class);
     private final ScoringService service = new ScoringService(piston, ai, repository, new ObjectMapper());
 
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        when(ai.reviewCode(any(), any(), any())).thenReturn(Mono.just("{\"codeQualityScore\":80,\"correctnessScore\":80,\"overallFeedback\":\"good\"}"));
+        when(ai.analyseTranscript(any())).thenReturn(Mono.just("{\"clarityScore\":80,\"confidenceScore\":80,\"summary\":\"good\"}"));
+    }
+
     @Test void scoreSessionBuildsSixWeightedMetrics() {
         UUID id = UUID.randomUUID();
         when(piston.execute(anyString(), anyString(), anyString())).thenReturn(Mono.just(new PistonClient.ExecutionResult("OK", "", "", "1ms", "0")));
@@ -46,10 +52,10 @@ class ScoringServiceTest {
         UUID sessionId = UUID.randomUUID();
         String code = "public class Solution { public int sum(int[] arr) { int s = 0; for(int i : arr) s += i; return s; } }";
         
-        when(piston.execute(code, "java", "").isEmpty().block()).thenReturn(false);
-        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(piston.execute(code, "java", "")).thenReturn(Mono.just(new PistonClient.ExecutionResult("OK", "0", "", "10ms", "1MB")));
+        when(repository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
         
-        assertDoesNotThrow(() -> service.scoreSession(sessionId, code, "java", "Sum array elements", "", 30, 10));
+        assertDoesNotThrow(() -> service.scoreSession(sessionId, code, "java", "Sum array elements", "", 30, 10).block());
     }
 
     @Test void testScoreCodeWithCompilationError() {

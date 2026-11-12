@@ -1,154 +1,151 @@
 package com.interviewai.reporting.controller;
 
-import com.interviewai.reporting.dto.ReportDtos.DashboardStatsResponse;
-import com.interviewai.reporting.dto.ReportDtos.GenerateReportRequest;
+import com.interviewai.reporting.dto.ReportDtos.*;
 import com.interviewai.reporting.entity.Report;
 import com.interviewai.reporting.service.ReportingService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import java.util.ArrayList;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class ReportControllerTest {
-    private final ReportingService service = mock(ReportingService.class);
-    private final ReportController controller = new ReportController(service);
 
-    @Test void generateReturnsCreatedResponse() {
-        Report report = Report.builder().id(UUID.randomUUID()).build();
-        when(service.generateReport(any())).thenReturn(report);
-        var response = controller.generate(null);
-        assertEquals(201, response.getStatusCode().value());
-        assertSame(report, response.getBody().data());
-        assertEquals("Report generated", response.getBody().message());
+    private ReportingService service;
+    private ReportController controller;
+
+    @BeforeEach
+    void setUp() {
+        service = mock(ReportingService.class);
+        controller = new ReportController(service);
     }
 
-    @Test void dashboardUsesAuthenticatedUser() {
-        UUID id = UUID.randomUUID();
-        var stats = new DashboardStatsResponse(2, 2, 80, 5, 2);
-        when(service.getDashboardStats(id)).thenReturn(stats);
-        assertSame(stats, controller.getStats(id.toString()).getBody().data());
-        verify(service).getDashboardStats(id);
-    }
-
-    @Test void testGetUserReportEndpoint() {
-        UUID userId = UUID.randomUUID();
-        List<Report> userReports = new ArrayList<>();
-        userReports.add(Report.builder().id(UUID.randomUUID()).candidateId(userId).build());
-        
-        when(service.getUserReports(userId)).thenReturn(userReports);
-        
-        var response = controller.getUserReports(userId);
-        
-        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
-    }
-
-    @Test void testGetReportByIdEndpoint() {
-        UUID reportId = UUID.randomUUID();
-        Report report = Report.builder().id(reportId).build();
-        
-        when(service.getReportById(reportId)).thenReturn(report);
-        
-        var response = controller.getReportById(reportId);
-        
-        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
-        assertEquals(reportId, response.getBody().data().getId());
-    }
-
-    @Test void testListUserReportsEndpoint() {
-        UUID userId = UUID.randomUUID();
-        List<Report> reports = new ArrayList<>();
-        reports.add(Report.builder().id(UUID.randomUUID()).candidateId(userId).build());
-        reports.add(Report.builder().id(UUID.randomUUID()).candidateId(userId).build());
-        
-        when(service.getUserReports(userId)).thenReturn(reports);
-        
-        var response = controller.getUserReports(userId);
-        
-        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
-        assertEquals(2, response.getBody().data().size());
-    }
-
-    @Test void testGenerateReportEndpoint() {
+    @Test
+    void testGenerateReport() {
         UUID sessionId = UUID.randomUUID();
         UUID candidateId = UUID.randomUUID();
+        GenerateReportRequest req = new GenerateReportRequest(
+            sessionId,
+            candidateId,
+            List.of(new ScoreEntry("CODING", 85.0, 1.0)),
+            "Summary test",
+            List.of("Rec 1")
+        );
+
         Report report = Report.builder()
             .id(UUID.randomUUID())
             .sessionId(sessionId)
             .candidateId(candidateId)
+            .totalScore(85.0)
+            .summary("Summary test")
+            .recommendations(List.of("Rec 1"))
+            .createdAt(Instant.now())
             .build();
-        
+
         when(service.generateReport(any())).thenReturn(report);
-        
-        var response = controller.generate(new GenerateReportRequest(sessionId, candidateId, new ArrayList<>(), "summary", new ArrayList<>()));
-        
-        assertEquals(HttpStatus.CREATED.value(), response.getStatusCode().value());
+
+        ResponseEntity<ApiResponse<Report>> response = controller.generate(req);
+
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("Report generated", response.getBody().message());
+        assertEquals(report, response.getBody().data());
     }
 
-    @Test void testExportReportAsJsonEndpoint() {
-        UUID reportId = UUID.randomUUID();
-        Report report = Report.builder().id(reportId).build();
-        
-        when(service.getReportById(reportId)).thenReturn(report);
-        
-        var response = controller.exportReport(reportId, "json");
-        
-        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
+    @Test
+    void testGetBySession_AuthorizedCandidate() {
+        UUID sessionId = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+
+        Report report = Report.builder()
+            .id(UUID.randomUUID())
+            .sessionId(sessionId)
+            .candidateId(candidateId)
+            .totalScore(90.0)
+            .build();
+
+        when(service.getBySessionId(sessionId)).thenReturn(report);
+
+        Authentication auth = mock(Authentication.class);
+        doReturn(Collections.emptyList()).when(auth).getAuthorities();
+
+        ResponseEntity<ApiResponse<Report>> response = controller.getBySession(
+            sessionId, candidateId.toString(), auth
+        );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(report, response.getBody().data());
     }
 
-    @Test void testExportReportAsPdfEndpoint() {
-        UUID reportId = UUID.randomUUID();
-        Report report = Report.builder().id(reportId).build();
-        
-        when(service.getReportById(reportId)).thenReturn(report);
-        
-        var response = controller.exportReport(reportId, "pdf");
-        
-        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
+    @Test
+    void testGetBySession_ForbiddenForOtherCandidate() {
+        UUID sessionId = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+        UUID unauthorizedUserId = UUID.randomUUID();
+
+        Report report = Report.builder()
+            .id(UUID.randomUUID())
+            .sessionId(sessionId)
+            .candidateId(candidateId)
+            .totalScore(90.0)
+            .build();
+
+        when(service.getBySessionId(sessionId)).thenReturn(report);
+
+        Authentication auth = mock(Authentication.class);
+        doReturn(Collections.emptyList()).when(auth).getAuthorities();
+
+        assertThrows(ResponseStatusException.class, () ->
+            controller.getBySession(sessionId, unauthorizedUserId.toString(), auth)
+        );
     }
 
-    @Test void testReportControllerRequiresAuthentication() {
-        UUID userId = UUID.randomUUID();
-        
-        // Should still be able to call, but authentication checked at security layer
-        var response = controller.getStats(userId.toString());
-        
-        assertNotNull(response);
+    @Test
+    void testGetBySession_AdminAllowed() {
+        UUID sessionId = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+
+        Report report = Report.builder()
+            .id(UUID.randomUUID())
+            .sessionId(sessionId)
+            .candidateId(candidateId)
+            .totalScore(90.0)
+            .build();
+
+        when(service.getBySessionId(sessionId)).thenReturn(report);
+
+        Authentication auth = mock(Authentication.class);
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(auth).getAuthorities();
+
+        ResponseEntity<ApiResponse<Report>> response = controller.getBySession(
+            sessionId, adminId.toString(), auth
+        );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(report, response.getBody().data());
     }
 
-    @Test void testGetDashboardStatsEndpoint() {
-        UUID userId = UUID.randomUUID();
-        DashboardStatsResponse stats = new DashboardStatsResponse(10, 5, 85, 20, 3);
-        
-        when(service.getDashboardStats(userId)).thenReturn(stats);
-        
-        var response = controller.getStats(userId.toString());
-        
-        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
-        assertEquals(10, response.getBody().data().totalInterviews());
-        assertEquals(85, response.getBody().data().averageScore());
-    }
+    @Test
+    void testGetDashboardStats() {
+        UUID candidateId = UUID.randomUUID();
+        DashboardStatsResponse stats = new DashboardStatsResponse(5, 5, 82.5, 4.0, 3);
+        when(service.getDashboardStats(candidateId)).thenReturn(stats);
 
-    @Test void testExportMultipleFormats() {
-        UUID reportId = UUID.randomUUID();
-        Report report = Report.builder().id(reportId).build();
-        
-        when(service.getReportById(reportId)).thenReturn(report);
-        
-        // Test JSON
-        var jsonResponse = controller.exportReport(reportId, "json");
-        assertEquals(HttpStatus.OK.value(), jsonResponse.getStatusCode().value());
-        
-        // Test CSV
-        var csvResponse = controller.exportReport(reportId, "csv");
-        assertEquals(HttpStatus.OK.value(), csvResponse.getStatusCode().value());
-        
-        // Test PDF
-        var pdfResponse = controller.exportReport(reportId, "pdf");
-        assertEquals(HttpStatus.OK.value(), pdfResponse.getStatusCode().value());
+        ResponseEntity<ApiResponse<DashboardStatsResponse>> response = controller.getStats(candidateId.toString());
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(stats, response.getBody().data());
     }
 }

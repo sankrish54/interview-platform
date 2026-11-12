@@ -20,6 +20,9 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<TokenResponse>> register(@Valid @RequestBody RegisterRequest req) {
+        if (req == null) {
+            throw new IllegalArgumentException("Request body cannot be null");
+        }
         TokenResponse tokens = authService.register(req);
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.ok("Registered successfully", tokens));

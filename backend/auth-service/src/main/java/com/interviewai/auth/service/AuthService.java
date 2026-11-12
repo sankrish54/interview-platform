@@ -23,7 +23,22 @@ public class AuthService {
 
     @Transactional
     public TokenResponse register(RegisterRequest req) {
+        if (req == null) {
+            throw new IllegalArgumentException("Registration request cannot be null");
+        }
+        if (req.getEmail() == null || req.getEmail().isBlank()) {
+            throw new IllegalArgumentException("Email cannot be blank");
+        }
         String email = req.getEmail().toLowerCase().trim();
+        if (!email.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            throw new IllegalArgumentException("Invalid email format: " + email);
+        }
+        if (req.getPassword() == null || req.getPassword().isBlank()) {
+            throw new IllegalArgumentException("Password cannot be blank");
+        }
+        if (req.getFullName() == null || req.getFullName().isBlank()) {
+            throw new IllegalArgumentException("Full name cannot be blank");
+        }
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already registered: " + email);
         }

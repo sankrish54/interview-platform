@@ -52,11 +52,23 @@ class AuthControllerTest {
         RefreshRequest request = new RefreshRequest();
         request.setRefreshToken("validtoken");
         when(jwt.validateToken("validtoken")).thenReturn(true);
-        when(service.register(any())).thenReturn(new TokenResponse("newaccess", "newrefresh", 60000));
+        io.jsonwebtoken.Claims claims = org.mockito.Mockito.mock(io.jsonwebtoken.Claims.class);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        java.util.UUID uid = java.util.UUID.randomUUID();
+        when(claims.getSubject()).thenReturn(uid.toString());
+        when(jwt.parseClaims("validtoken")).thenReturn(claims);
+        com.interviewai.auth.dto.AuthDtos.UserResponse user = new com.interviewai.auth.dto.AuthDtos.UserResponse(
+            uid.toString(), "user@example.com", "Test User", "CANDIDATE", null, null
+        );
+        when(service.getMe(uid.toString())).thenReturn(user);
+        when(jwt.generateAccessToken(eq(uid), eq("user@example.com"), eq("CANDIDATE"))).thenReturn("newaccess");
+        when(jwt.getExpirationMs()).thenReturn(60000L);
 
         var response = controller.refresh(request);
 
         assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
+        assertTrue(response.getBody().success());
+        assertEquals("newaccess", response.getBody().data().accessToken());
     }
 
     @Test void testRegisterWithMissingContentType() {

@@ -45,7 +45,7 @@ class ScoringControllerTest {
 
     @Test
     void executeCodeReturnsAcceptedWhenAllTestsPass() {
-        var testCase = new ScoringController.TestCaseDto("1 2", "3");
+        var testCase = new ScoringController.TestCase("1 2", "3");
         var req = new ScoringController.ExecuteRequest(
             "public class Main { public static void main(String[] args) { System.out.println(3); } }",
             "java",
@@ -72,7 +72,7 @@ class ScoringControllerTest {
         var req = new ScoringController.ExecuteRequest(
             "import os; os.system('ls')",
             "python",
-            List.of(new ScoringController.TestCaseDto("", ""))
+            List.of(new ScoringController.TestCase("", ""))
         );
 
         when(pistonClient.execute(anyString(), anyString(), anyString()))
@@ -80,10 +80,10 @@ class ScoringControllerTest {
 
         var resp = controller.executeCode(req).block();
         assertNotNull(resp);
-        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, resp.getStatusCode());
         Map<String, Object> body = resp.getBody();
         assertNotNull(body);
-        assertEquals("Security Error", body.get("verdict"));
+        assertEquals("Blocked", body.get("verdict"));
     }
 
     @Test

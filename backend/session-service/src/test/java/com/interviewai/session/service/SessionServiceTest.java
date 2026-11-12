@@ -160,7 +160,11 @@ class SessionServiceTest {
 
     @Test void testSessionStartAndEndTimes() {
         UUID sessionId = UUID.randomUUID();
-        Session session = Session.builder().id(sessionId).status(Session.Status.ACTIVE).build();
+        Session session = Session.builder()
+            .id(sessionId)
+            .status(Session.Status.ACTIVE)
+            .startedAt(java.time.Instant.now().minusSeconds(60))
+            .build();
         
         when(repository.findById(sessionId)).thenReturn(Optional.of(session));
         when(repository.save(session)).thenReturn(session);
