@@ -28,7 +28,7 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {
     // Already logged in → go to dashboard
-    if (this.auth.isAuthenticated()) {
+    if (this.auth.isAuthenticated() || !!this.auth.getAccessToken()) {
       this.router.navigate(['/dashboard']);
       return;
     }

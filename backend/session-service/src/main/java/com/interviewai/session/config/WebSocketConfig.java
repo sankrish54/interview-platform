@@ -26,7 +26,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-            .setAllowedOriginPatterns("http://localhost:4200", "https://*.interviewai.dev")
+            .setAllowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*", "https://*.interviewai.dev")
             .addInterceptors(jwtHandshakeInterceptor)   // H-4: reject unauthenticated upgrades
             .setHandshakeHandler(new org.springframework.web.socket.server.support.DefaultHandshakeHandler() {
                 @Override

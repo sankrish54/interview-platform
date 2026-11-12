@@ -23,14 +23,14 @@ export class AuthService {
   private readonly baseUrl = '/api/auth';
 
   // Reactive state with Angular signals
+  private _token   = signal<string | null>(localStorage.getItem(TOKEN_KEY));
   private _user    = signal<User | null>(this.loadUser());
   private _loading = signal(false);
 
   readonly user            = this._user.asReadonly();
   readonly loading         = this._loading.asReadonly();
   readonly isAuthenticated = computed(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    return !!token;
+    return this._user() !== null || !!this._token() || !!localStorage.getItem(TOKEN_KEY);
   });
 
   constructor(private http: HttpClient, private router: Router) {}
@@ -106,6 +106,7 @@ export class AuthService {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(USER_KEY);
+    this._token.set(null);
     this._user.set(null);
     this.router.navigate(['/auth/login']);
   }
@@ -121,16 +122,17 @@ export class AuthService {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(USER_KEY);
+    this._token.set(null);
     this._user.set(null);
   }
 
 
   getAccessToken(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
+    return this._token() || localStorage.getItem(TOKEN_KEY);
   }
 
   isDemoMode(): boolean {
-    return localStorage.getItem(TOKEN_KEY) === DEMO_TOKEN;
+    return this.getAccessToken() === DEMO_TOKEN;
   }
 
   refreshToken(): Observable<ApiResponse<AuthTokens>> {
@@ -145,10 +147,11 @@ export class AuthService {
   }
 
   private setDemoUser(user: User): void {
-    this._user.set(user);
     localStorage.setItem(TOKEN_KEY, DEMO_TOKEN);
     localStorage.setItem(REFRESH_KEY, DEMO_TOKEN);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    this._token.set(DEMO_TOKEN);
+    this._user.set(user);
   }
 
   private fetchMe(): void {
@@ -203,6 +206,7 @@ export class AuthService {
   ): void {
     if (!tokens?.accessToken) return;
     localStorage.setItem(TOKEN_KEY,   tokens.accessToken);
+    this._token.set(tokens.accessToken);
     if (tokens.refreshToken) {
       localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
     }
