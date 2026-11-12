@@ -82,6 +82,21 @@ public class InterviewController {
         return ResponseEntity.ok(ApiResponse.ok(session));
     }
 
+    /** Mark interview as completed — owner or ADMIN only */
+    @PutMapping("/{id}/complete")
+    public ResponseEntity<ApiResponse<InterviewResponse>> complete(@PathVariable UUID id) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String userId = auth.getName();
+        boolean isAdmin = auth.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        InterviewResponse interview = interviewService.getById(id);
+        if (!isAdmin && !interview.candidateId().toString().equals(userId)) {
+            throw new AccessDeniedException("Access denied: you do not own this interview");
+        }
+        return ResponseEntity.ok(ApiResponse.ok(interviewService.complete(id)));
+    }
+
     /** Cancel an interview — owner only */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> cancel(@PathVariable UUID id) {

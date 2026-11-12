@@ -66,6 +66,16 @@ public class SessionWebSocketHandler {
         @Payload Map<String, String> payload,
         Principal principal
     ) {
+        if (principal != null) {
+            var session = sessionService.getSession(sessionId);
+            boolean isCandidate = session.getCandidateId().toString().equals(principal.getName());
+            boolean isInterviewer = session.getInterviewerId() != null && session.getInterviewerId().toString().equals(principal.getName());
+            if (!isCandidate && !isInterviewer) {
+                log.warn("Unauthorized chat message attempt on session {} by user {}", sessionId, principal.getName());
+                return;
+            }
+        }
+
         Map<String, Object> event = Map.of(
             "type",      "CHAT_MESSAGE",
             "content",   payload.getOrDefault("content", ""),

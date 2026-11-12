@@ -94,18 +94,14 @@ class SessionServiceTest {
         assertNotNull(result.getEndedAt());
     }
 
-    @Test void testGetActiveSessionsForUser() {
-        UUID userId = UUID.randomUUID();
-        List<Session> sessions = new ArrayList<>();
-        sessions.add(Session.builder().id(UUID.randomUUID()).candidateId(userId).status(Session.Status.ACTIVE).build());
-        sessions.add(Session.builder().id(UUID.randomUUID()).candidateId(userId).status(Session.Status.ACTIVE).build());
-        
-        when(repository.findByCandidateIdAndStatus(userId, Session.Status.ACTIVE)).thenReturn(sessions);
-        
-        List<Session> result = repository.findByCandidateIdAndStatus(userId, Session.Status.ACTIVE);
-        
-        assertEquals(2, result.size());
-        result.forEach(s -> assertEquals(Session.Status.ACTIVE, s.getStatus()));
+    @Test void testGetActiveSessionForInterview() {
+        UUID interviewId = UUID.randomUUID();
+        Session session = Session.builder().id(UUID.randomUUID()).interviewId(interviewId).status(Session.Status.ACTIVE).build();
+        when(repository.findByInterviewIdAndStatus(interviewId, Session.Status.ACTIVE)).thenReturn(Optional.of(session));
+
+        Optional<Session> result = repository.findByInterviewIdAndStatus(interviewId, Session.Status.ACTIVE);
+        assertTrue(result.isPresent());
+        assertEquals(Session.Status.ACTIVE, result.get().getStatus());
     }
 
     @Test void testSessionTimeout() {

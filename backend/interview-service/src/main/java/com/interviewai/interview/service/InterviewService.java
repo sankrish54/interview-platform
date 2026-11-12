@@ -92,6 +92,15 @@ public class InterviewService {
     }
 
     @Transactional
+    public InterviewResponse complete(UUID interviewId) {
+        Interview interview = findOrThrow(interviewId);
+        interview.setStatus(Interview.Status.COMPLETED);
+        repo.save(interview);
+        log.info("Completed interview {}", interviewId);
+        return toResponse(interview);
+    }
+
+    @Transactional
     public void cancel(UUID interviewId) {
         Interview interview = findOrThrow(interviewId);
         interview.setStatus(Interview.Status.CANCELLED);

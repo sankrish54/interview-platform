@@ -28,6 +28,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registry.addEndpoint("/ws")
             .setAllowedOriginPatterns("http://localhost:4200", "https://*.interviewai.dev")
             .addInterceptors(jwtHandshakeInterceptor)   // H-4: reject unauthenticated upgrades
+            .setHandshakeHandler(new org.springframework.web.socket.server.support.DefaultHandshakeHandler() {
+                @Override
+                protected java.security.Principal determineUser(
+                    org.springframework.http.server.ServerHttpRequest request,
+                    org.springframework.web.socket.WebSocketHandler wsHandler,
+                    java.util.Map<String, Object> attributes
+                ) {
+                    String userId = (String) attributes.get("userId");
+                    return userId != null ? () -> userId : null;
+                }
+            })
             .withSockJS();
     }
 }

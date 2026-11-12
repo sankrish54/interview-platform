@@ -199,8 +199,8 @@ public class OpenAiClient {
     }
 
     private synchronized String nextFallback() {
-        String msg = FALLBACKS.get(fallbackIdx % FALLBACKS.size());
-        fallbackIdx++;
-        return msg;
+        int idx = Math.floorMod(fallbackIdx, FALLBACKS.size());
+        fallbackIdx = (fallbackIdx + 1) & 0x7FFFFFFF;
+        return FALLBACKS.get(idx);
     }
 }
