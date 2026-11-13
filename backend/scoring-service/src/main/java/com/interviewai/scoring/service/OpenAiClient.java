@@ -159,6 +159,8 @@ public class OpenAiClient {
             );
 
         return geminiChat(prompt)
+            .filter(text -> text != null && !text.isBlank() && !text.equals("[]"))
+            .switchIfEmpty(Mono.error(new RuntimeException("Empty analysis")))
             .onErrorResume(e -> {
                 log.warn("Answer analysis fallback triggered: {}", e.getMessage());
                 return Mono.just(String.format(
@@ -185,6 +187,8 @@ public class OpenAiClient {
             """.formatted(title, description != null ? description : "");
 
         return geminiChat(prompt)
+            .filter(text -> text != null && !text.isBlank() && !text.equals("[]"))
+            .switchIfEmpty(Mono.error(new RuntimeException("Empty rephrase")))
             .onErrorResume(e -> Mono.just(
                 String.format("Let's look at \"%s\". Could you explain your approach and how you would design or solve this?", title)
             ));
@@ -197,7 +201,8 @@ public class OpenAiClient {
      * Used by QuestionGeneratorService for structured JSON generation.
      */
     public Mono<String> generateRaw(String prompt, int maxTokens) {
-        return geminiChatWithTokens(prompt, maxTokens);
+        return geminiChatWithTokens(prompt, maxTokens)
+            .onErrorReturn("[]");
     }
 
     // ─── Gemini REST ──────────────────────────────────────────────────────────
@@ -243,12 +248,13 @@ public class OpenAiClient {
                     .filter(e -> e.getMessage() != null && e.getMessage().startsWith("RATE_LIMITED"))
                     .doBeforeRetry(sig -> log.info("Gemini rate-limited, retrying ({})...", sig.totalRetries() + 1))
             )
-            .doOnError(e -> log.warn("Gemini generateRaw error: {}", e.getMessage()))
-            .onErrorReturn("[]");
+            .doOnError(e -> log.warn("Gemini generateRaw error: {}", e.getMessage()));
     }
 
     private Mono<String> geminiChat(String prompt) {
         return geminiChatWithTokens(prompt, 512)
+            .filter(text -> text != null && !text.isBlank() && !text.equals("[]"))
+            .switchIfEmpty(Mono.error(new RuntimeException("Empty or invalid Gemini response")))
             .onErrorResume(e -> Mono.just(nextFallback()));
     }
 

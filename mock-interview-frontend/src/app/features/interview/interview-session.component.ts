@@ -3182,6 +3182,32 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     const type    = sessionStorage.getItem('interviewType')   ?? 'CODING';
 
     const persistReport = (summaryText: string) => {
+      // Store transcript in sessionStorage so report displays the exact interview questions & answers
+      const highlights = history.map((h, idx) => [
+        {
+          id: `t-q-${idx}`,
+          sessionId: this.sessionId,
+          speaker: 'INTERVIEWER' as const,
+          content: h.question,
+          timestampMs: (idx * 120 + 30) * 1000
+        },
+        {
+          id: `t-a-${idx}`,
+          sessionId: this.sessionId,
+          speaker: 'CANDIDATE' as const,
+          content: h.answer,
+          timestampMs: (idx * 120 + 90) * 1000,
+          fillerWords: []
+        }
+      ]).flat();
+      if (highlights.length > 0 && this.sessionId) {
+        try {
+          sessionStorage.setItem(`session_transcript_${this.sessionId}`, JSON.stringify(highlights));
+        } catch (e) {
+          console.warn('[Session] Could not cache transcript to sessionStorage', e);
+        }
+      }
+
       if (this.sessionId && this.sessionId !== 'demo') {
         const candidateId = this.authService.user()?.id;
         if (candidateId) {

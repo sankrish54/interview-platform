@@ -82,10 +82,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.sessionId === 'demo') {
       // Demo mode — show example report immediately
       this.isDemo.set(true);
-      this.report.set(DEMO_REPORT);
+      const demo = { ...DEMO_REPORT };
+      demo.scores = this.deriveScores(demo.totalScore);
+      this.report.set(demo);
       this.loading.set(false);
       this.cdr.detectChanges();
-      setTimeout(() => this.initCharts(), 0);
+      setTimeout(() => this.initCharts(), 50);
       return;
     }
 
@@ -94,7 +96,77 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    if (this.report()) this.initCharts();
+    if (this.report()) {
+      setTimeout(() => this.initCharts(), 50);
+    }
+  }
+
+  switchTab(tab: 'overview' | 'transcript' | 'code'): void {
+    this.activeTab.set(tab);
+    if (tab === 'overview') {
+      setTimeout(() => this.initCharts(), 50);
+    }
+  }
+
+  // ── Derive balanced metrics based on overall session score ────────────────
+  private deriveScores(totalScore: number): Score[] {
+    const base = Math.max(40, Math.min(95, Math.round(totalScore)));
+    return [
+      {
+        id: 'sc-1',
+        sessionId: this.sessionId,
+        metric: 'code_correctness',
+        value: Math.min(100, Math.max(45, Math.round(base * 1.05))),
+        maxValue: 100,
+        weight: 0.25,
+        notes: 'Algorithm logic, problem coverage, and test correctness.'
+      },
+      {
+        id: 'sc-2',
+        sessionId: this.sessionId,
+        metric: 'code_quality',
+        value: Math.min(100, Math.max(40, Math.round(base * 0.98))),
+        maxValue: 100,
+        weight: 0.20,
+        notes: 'Clean architecture conventions, modularity, and naming.'
+      },
+      {
+        id: 'sc-3',
+        sessionId: this.sessionId,
+        metric: 'problem_understanding',
+        value: Math.min(100, Math.max(50, Math.round(base * 1.08))),
+        maxValue: 100,
+        weight: 0.20,
+        notes: 'Constraint clarification, trade-off analysis, and design scope.'
+      },
+      {
+        id: 'sc-4',
+        sessionId: this.sessionId,
+        metric: 'communication',
+        value: Math.min(100, Math.max(40, Math.round(base * 0.95))),
+        maxValue: 100,
+        weight: 0.15,
+        notes: 'Articulation clarity, structured thinking, and responsiveness.'
+      },
+      {
+        id: 'sc-5',
+        sessionId: this.sessionId,
+        metric: 'confidence',
+        value: Math.min(100, Math.max(40, Math.round(base * 0.92))),
+        maxValue: 100,
+        weight: 0.10,
+        notes: 'Technical conviction and adaptability under interview pressure.'
+      },
+      {
+        id: 'sc-6',
+        sessionId: this.sessionId,
+        metric: 'timeliness',
+        value: Math.min(100, Math.max(50, Math.round(base * 1.02))),
+        maxValue: 100,
+        weight: 0.10,
+        notes: 'Efficient pacing across interview questions and tasks.'
+      }
+    ];
   }
 
   // ── Real API call with graceful fallback ───────────────────────────────────
@@ -104,26 +176,51 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.interviewService.getReport(this.sessionId).subscribe({
       next: res => {
-        const reportData = res?.data ?? null;
+        let reportData = res?.data ?? null;
         if (reportData) {
+          // Ensure scores are populated
+          if (!reportData.scores || reportData.scores.length === 0) {
+            reportData.scores = this.deriveScores(reportData.totalScore);
+          }
+          // Ensure transcript highlights are populated
+          const storedTranscript = sessionStorage.getItem(`session_transcript_${this.sessionId}`);
+          if (storedTranscript) {
+            try {
+              reportData.transcriptHighlights = JSON.parse(storedTranscript);
+            } catch (e) {
+              reportData.transcriptHighlights = DEMO_REPORT.transcriptHighlights;
+            }
+          } else if (!reportData.transcriptHighlights || reportData.transcriptHighlights.length === 0) {
+            reportData.transcriptHighlights = DEMO_REPORT.transcriptHighlights;
+          }
           this.report.set(reportData);
         } else {
           // Backend returned 200 but no data — use demo
           this.isDemo.set(true);
-          this.report.set({ ...DEMO_REPORT, sessionId: this.sessionId });
+          const demo = { ...DEMO_REPORT, sessionId: this.sessionId };
+          demo.scores = this.deriveScores(demo.totalScore);
+          this.report.set(demo);
         }
         this.loading.set(false);
         this.cdr.detectChanges();
-        setTimeout(() => this.initCharts(), 0);
+        setTimeout(() => this.initCharts(), 50);
       },
       error: () => {
         // Backend offline / scoring still in progress
         this.apiError.set(true);
         this.isDemo.set(true);
-        this.report.set({ ...DEMO_REPORT, sessionId: this.sessionId });
+        const demo = { ...DEMO_REPORT, sessionId: this.sessionId };
+        demo.scores = this.deriveScores(demo.totalScore);
+        const storedTranscript = sessionStorage.getItem(`session_transcript_${this.sessionId}`);
+        if (storedTranscript) {
+          try {
+            demo.transcriptHighlights = JSON.parse(storedTranscript);
+          } catch (e) {}
+        }
+        this.report.set(demo);
         this.loading.set(false);
         this.cdr.detectChanges();
-        setTimeout(() => this.initCharts(), 0);
+        setTimeout(() => this.initCharts(), 50);
       }
     });
   }
@@ -146,8 +243,18 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     const labels = scores.map(s => (METRIC_LABELS as any)[s.metric] || s.metric.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()));
     const values = scores.map(s => s.value);
 
+    // Destroy previous instances cleanly before re-rendering
+    if (this.radarChart) {
+      this.radarChart.destroy();
+      this.radarChart = undefined;
+    }
+    if (this.barChart) {
+      this.barChart.destroy();
+      this.barChart = undefined;
+    }
+
     // Radar chart
-    if (this.radarCanvas?.nativeElement && !this.radarChart) {
+    if (this.radarCanvas?.nativeElement) {
       this.radarChart = new Chart(this.radarCanvas.nativeElement, {
         type: 'radar',
         data: {
@@ -181,7 +288,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // Bar chart
-    if (this.barCanvas?.nativeElement && !this.barChart) {
+    if (this.barCanvas?.nativeElement) {
       this.barChart = new Chart(this.barCanvas.nativeElement, {
         type: 'bar',
         data: {

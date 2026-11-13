@@ -95,7 +95,7 @@
     <!-- ── Tabs ────────────────────────────────────────────────── -->
     <div class="report-tabs" role="tablist">
       <button class="tab-btn" [class.active]="activeTab() === 'overview'"
-        (click)="activeTab.set('overview'); initCharts()" role="tab" id="tab-overview">
+        (click)="switchTab('overview')" role="tab" id="tab-overview">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
           <rect x="3" y="3" width="7" height="7"/>
           <rect x="14" y="3" width="7" height="7"/>
@@ -105,14 +105,14 @@
         Overview
       </button>
       <button class="tab-btn" [class.active]="activeTab() === 'transcript'"
-        (click)="activeTab.set('transcript')" role="tab" id="tab-transcript">
+        (click)="switchTab('transcript')" role="tab" id="tab-transcript">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
         Transcript
       </button>
       <button class="tab-btn" [class.active]="activeTab() === 'code'"
-        (click)="activeTab.set('code')" role="tab" id="tab-code">
+        (click)="switchTab('code')" role="tab" id="tab-code">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15">
           <polyline points="16 18 22 12 16 6"/>
           <polyline points="8 6 2 12 8 18"/>

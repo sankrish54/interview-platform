@@ -17,12 +17,12 @@ import java.util.Map;
 @RequestMapping("/fallback")
 public class FallbackController {
 
-    @GetMapping("/auth")
+    @RequestMapping("/auth")
     public ResponseEntity<Map<String, Object>> authFallback() {
         return fallback("auth-service", "Authentication service is temporarily unavailable. Please try again shortly.");
     }
 
-    @GetMapping("/service")
+    @RequestMapping("/service")
     public ResponseEntity<Map<String, Object>> serviceFallback() {
         return fallback("service", "A backend service is temporarily unavailable. Please try again shortly.");
     }

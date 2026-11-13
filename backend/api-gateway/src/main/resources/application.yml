@@ -26,7 +26,7 @@ spring:
       routes:
         # ── Auth Service ─────────────────────────────────────────
         - id: auth-service
-          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          uri: ${AUTH_SERVICE_URL:http://127.0.0.1:8081}
           predicates:
             - Path=/api/auth/**
           filters:
@@ -38,7 +38,7 @@ spring:
 
         # ── Interview Service ────────────────────────────────────
         - id: interview-service
-          uri: ${INTERVIEW_SERVICE_URL:http://localhost:8082}
+          uri: ${INTERVIEW_SERVICE_URL:http://127.0.0.1:8082}
           predicates:
             - Path=/api/interviews/**
           filters:
@@ -50,7 +50,7 @@ spring:
 
         # ── Session Service (REST) ───────────────────────────────
         - id: session-service-rest
-          uri: ${SESSION_SERVICE_URL:http://localhost:8083}
+          uri: ${SESSION_SERVICE_URL:http://127.0.0.1:8083}
           predicates:
             - Path=/api/sessions/**
           filters:
@@ -63,13 +63,13 @@ spring:
         # ── Session Service (WebSocket) ──────────────────────────
         # WebSocket upgrade must NOT have StripPrefix or CircuitBreaker
         - id: session-service-ws
-          uri: ${SESSION_SERVICE_WS_URL:ws://localhost:8083}
+          uri: ${SESSION_SERVICE_WS_URL:ws://127.0.0.1:8083}
           predicates:
             - Path=/ws/**
 
         # ── Scoring Service ──────────────────────────────────────
         - id: scoring-service
-          uri: ${SCORING_SERVICE_URL:http://localhost:8084}
+          uri: ${SCORING_SERVICE_URL:http://127.0.0.1:8084}
           predicates:
             - Path=/api/scoring/**
           filters:
@@ -81,7 +81,7 @@ spring:
 
         # ── Reporting Service ────────────────────────────────────
         - id: reporting-service
-          uri: ${REPORTING_SERVICE_URL:http://localhost:8085}
+          uri: ${REPORTING_SERVICE_URL:http://127.0.0.1:8085}
           predicates:
             - Path=/api/reports/**
           filters:
