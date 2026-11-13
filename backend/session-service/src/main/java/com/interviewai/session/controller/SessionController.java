@@ -47,7 +47,9 @@ public class SessionController {
         Session session = sessionService.getSession(sessionId);
         boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
             .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin && !session.getCandidateId().toString().equals(userId)) {
+        boolean isOwner = session.getCandidateId().toString().equals(userId);
+        boolean isInterviewer = session.getInterviewerId() != null && session.getInterviewerId().toString().equals(userId);
+        if (!isAdmin && !isOwner && !isInterviewer) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "You are not authorized to view this session");
         }
@@ -57,7 +59,7 @@ public class SessionController {
     /**
      * POST /sessions/{sessionId}/end
      * Marks a session as completed and clears its Redis timer.
-     * Only the candidate who owns the session may end it.
+     * Only the candidate who owns the session or assigned interviewer (or ADMIN) may end it.
      */
     @PostMapping("/{sessionId}/end")
     public ResponseEntity<Session> endSession(@PathVariable UUID sessionId) {
@@ -65,7 +67,9 @@ public class SessionController {
         Session session = sessionService.getSession(sessionId);
         boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
             .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin && !session.getCandidateId().toString().equals(userId)) {
+        boolean isOwner = session.getCandidateId().toString().equals(userId);
+        boolean isInterviewer = session.getInterviewerId() != null && session.getInterviewerId().toString().equals(userId);
+        if (!isAdmin && !isOwner && !isInterviewer) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "You are not authorized to end this session");
         }
@@ -75,7 +79,7 @@ public class SessionController {
     /**
      * GET /sessions/{sessionId}/timer
      * Returns remaining seconds for a running session.
-     * Only the candidate who owns the session (or an ADMIN) may view it.
+     * Only the candidate, assigned interviewer, or ADMIN may view it.
      */
     @GetMapping("/{sessionId}/timer")
     public ResponseEntity<Map<String, Long>> getTimer(@PathVariable UUID sessionId) {
@@ -83,6 +87,12 @@ public class SessionController {
         Session session = sessionService.getSession(sessionId);
         boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
             .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isOwner = session.getCandidateId().toString().equals(userId);
+        boolean isInterviewer = session.getInterviewerId() != null && session.getInterviewerId().toString().equals(userId);
+        if (!isAdmin && !isOwner && !isInterviewer) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "You are not authorized to view this timer");
+        }
         if (!isAdmin && !session.getCandidateId().toString().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "You are not authorized to view this timer");

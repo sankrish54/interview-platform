@@ -31,6 +31,7 @@ import java.util.Map;
 public class JwtHandshakeInterceptor implements HandshakeInterceptor {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
 
     @Override
     public boolean beforeHandshake(
@@ -53,6 +54,15 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
             response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
             return false;
         }
+
+        try {
+            String jti = jwtTokenProvider.parseClaims(token).getId();
+            if (jti != null && Boolean.TRUE.equals(redisTemplate.hasKey("jwt:blacklist:" + jti))) {
+                log.warn("WebSocket handshake rejected — revoked JWT (jti={}) from {}", jti, request.getRemoteAddress());
+                response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
+                return false;
+            }
+        } catch (Exception ignored) {}
 
         // Store authenticated userId in WS session attributes for downstream use
         String userId = jwtTokenProvider.getUserId(token).toString();

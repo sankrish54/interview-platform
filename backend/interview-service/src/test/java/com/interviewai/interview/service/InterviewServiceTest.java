@@ -34,10 +34,27 @@ class InterviewServiceTest {
     }
 
     @Test void joinFallsBackWhenSessionServiceUnavailableAndCancelChangesStatus() {
-        UUID id = UUID.randomUUID(); Interview interview = Interview.builder().id(id).candidateId(UUID.randomUUID()).build(); when(repository.findById(id)).thenReturn(Optional.of(interview)); when(sessions.createSession(any(), any(), anyInt(), anyString())).thenReturn(null);
-        var response = service.join(id, UUID.randomUUID(), "candidate", "");
-        assertEquals("InterviewAI-" + id.toString().substring(0, 8), response.jitsiRoom()); assertEquals(UUID.nameUUIDFromBytes(id.toString().getBytes()), response.sessionId());
-        service.cancel(id); assertEquals(Interview.Status.CANCELLED, interview.getStatus()); verify(repository, atLeast(2)).save(interview);
+        UUID id = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+        Interview interview = Interview.builder().id(id).candidateId(candidateId).build();
+        when(repository.findById(id)).thenReturn(Optional.of(interview));
+        when(sessions.createSession(any(), any(), anyInt(), anyString())).thenReturn(null);
+        var response = service.join(id, candidateId, "candidate", "");
+        assertEquals("InterviewAI-" + id.toString().substring(0, 8), response.jitsiRoom());
+        assertEquals(UUID.nameUUIDFromBytes(id.toString().getBytes()), response.sessionId());
+        service.cancel(id);
+        assertEquals(Interview.Status.CANCELLED, interview.getStatus());
+        verify(repository, atLeast(2)).save(interview);
+    }
+
+    @Test void joinRejectsUnauthorizedCandidate() {
+        UUID id = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+        Interview interview = Interview.builder().id(id).candidateId(candidateId).build();
+        when(repository.findById(id)).thenReturn(Optional.of(interview));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+            service.join(id, UUID.randomUUID(), "candidate", "")
+        );
     }
 
     @Test void completeChangesStatusToCompleted() {

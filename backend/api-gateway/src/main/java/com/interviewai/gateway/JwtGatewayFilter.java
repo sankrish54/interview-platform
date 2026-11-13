@@ -5,10 +5,12 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -44,6 +46,7 @@ import java.util.Set;
 public class JwtGatewayFilter implements GlobalFilter, Ordered {
 
     private final SecretKey secretKey;
+    private final ReactiveStringRedisTemplate redisTemplate;
 
     // Paths that are always accessible without a token
     private static final Set<String> PUBLIC_PATHS = Set.of(
@@ -61,8 +64,12 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
         "/ws"                     // WebSocket — JWT validated via query param in session-service
     );
 
-    public JwtGatewayFilter(@Value("${jwt.secret}") String secret) {
+    public JwtGatewayFilter(
+        @Value("${jwt.secret}") String secret,
+        @Autowired(required = false) ReactiveStringRedisTemplate redisTemplate
+    ) {
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.redisTemplate = redisTemplate;
     }
 
     @Override
@@ -98,16 +105,32 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
         }
 
         String token = header.substring(7);
+        Claims claims;
         try {
-            Claims claims = Jwts.parser()
+            claims = Jwts.parser()
                 .verifyWith(secretKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+        } catch (JwtException | IllegalArgumentException e) {
+            log.warn("[Gateway] JWT validation failed for path {}: {}", path, e.getMessage());
+            return unauthorized(response, "Invalid or expired token — please log in again");
+        }
 
-            String userId = claims.getSubject();
-            String role   = claims.get("role", String.class);
-            if (role == null) role = "CANDIDATE";
+        String userId = claims.getSubject();
+        String parsedRole = claims.get("role", String.class);
+        final String role = parsedRole != null ? parsedRole : "CANDIDATE";
+        String jti = claims.getId();
+
+        Mono<Boolean> isRevokedMono = (redisTemplate != null && StringUtils.hasText(jti))
+            ? redisTemplate.hasKey("jwt:blacklist:" + jti).onErrorReturn(false)
+            : Mono.just(false);
+
+        return isRevokedMono.flatMap(isRevoked -> {
+            if (Boolean.TRUE.equals(isRevoked)) {
+                log.warn("[Gateway] Revoked token attempted for path {}: jti={}", path, jti);
+                return unauthorized(response, "Token has been revoked — please log in again");
+            }
 
             log.debug("[Gateway] Authenticated user={} role={} path={}", userId, role, path);
 
@@ -118,11 +141,7 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
                 .build();
 
             return chain.filter(exchange.mutate().request(mutated).build());
-
-        } catch (JwtException | IllegalArgumentException e) {
-            log.warn("[Gateway] JWT validation failed for path {}: {}", path, e.getMessage());
-            return unauthorized(response, "Invalid or expired token — please log in again");
-        }
+        });
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

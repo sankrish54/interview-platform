@@ -55,6 +55,12 @@ public class InterviewService {
     @Transactional
     public SessionResponse join(UUID interviewId, UUID userId, String role, String bearerToken) {
         Interview interview = findOrThrow(interviewId);
+        if (interview.getStatus() == Interview.Status.COMPLETED || interview.getStatus() == Interview.Status.CANCELLED) {
+            throw new IllegalStateException("Cannot join an interview that is already " + interview.getStatus());
+        }
+        if (!"INTERVIEWER".equalsIgnoreCase(role) && !interview.getCandidateId().equals(userId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Access denied: you are not the candidate for this interview");
+        }
         interview.setStatus(Interview.Status.IN_PROGRESS);
 
         if ("INTERVIEWER".equalsIgnoreCase(role)) {

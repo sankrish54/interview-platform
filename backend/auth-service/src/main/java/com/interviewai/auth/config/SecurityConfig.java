@@ -39,10 +39,12 @@ public class SecurityConfig {
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final com.interviewai.auth.service.TokenBlacklistService tokenBlacklistService;
 
     // Explicit constructor — never use @RequiredArgsConstructor with anonymous inner class beans
-    public SecurityConfig(JwtTokenProvider jwtTokenProvider) {
+    public SecurityConfig(JwtTokenProvider jwtTokenProvider, com.interviewai.auth.service.TokenBlacklistService tokenBlacklistService) {
         this.jwtTokenProvider = jwtTokenProvider;
+        this.tokenBlacklistService = tokenBlacklistService;
     }
 
     @Bean
@@ -78,6 +80,7 @@ public class SecurityConfig {
     @Bean
     public OncePerRequestFilter jwtAuthFilter() {
         JwtTokenProvider jwtRef = this.jwtTokenProvider; // capture — safe reference inside anonymous class
+        com.interviewai.auth.service.TokenBlacklistService blacklistRef = this.tokenBlacklistService;
         return new OncePerRequestFilter() {
             @Override
             protected void doFilterInternal(
@@ -88,6 +91,14 @@ public class SecurityConfig {
                     String token = header.substring(7);
                     try {
                         if (jwtRef.validateToken(token)) {
+                            String jti = jwtRef.getJti(token);
+                            if (blacklistRef != null && blacklistRef.isRevoked(jti)) {
+                                log.warn("Revoked token attempted for [{}]: jti={}", req.getRequestURI(), jti);
+                                res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                                res.setContentType("application/json");
+                                res.getWriter().write("{\"error\":\"Unauthorized\",\"message\":\"Token has been revoked\"}");
+                                return;
+                            }
                             String userId = jwtRef.getUserId(token).toString();
                             String role   = jwtRef.parseClaims(token).get("role", String.class);
                             if (role == null) role = "CANDIDATE";
