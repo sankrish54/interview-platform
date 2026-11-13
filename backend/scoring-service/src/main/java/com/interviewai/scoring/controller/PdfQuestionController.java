@@ -26,9 +26,9 @@ public class PdfQuestionController {
 
     /**
      * POST /scoring/pdf/upload
-     * Admin uploads a PDF of Q&A pairs. Gemini parses and stores them globally.
+     * Candidate or Admin uploads a PDF of Q&A pairs. Ingests into practice bank.
      */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CANDIDATE')")
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> uploadPdf(
             @RequestParam("file") MultipartFile file) {

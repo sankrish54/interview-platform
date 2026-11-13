@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface SessionRepository extends JpaRepository<Session, UUID> {
     Optional<Session> findByInterviewIdAndStatus(UUID interviewId, Session.Status status);
+    Optional<Session> findFirstByInterviewIdOrderByStartedAtDesc(UUID interviewId);
 }

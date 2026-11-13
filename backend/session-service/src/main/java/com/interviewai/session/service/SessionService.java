@@ -66,7 +66,12 @@ public class SessionService {
 
     @Transactional(readOnly = true)
     public long getRemainingSeconds(UUID sessionId) {
-        String expiryStr = redis.opsForValue().get(TIMER_KEY + sessionId);
+        Session session = sessionRepo.findById(sessionId)
+            .or(() -> sessionRepo.findFirstByInterviewIdOrderByStartedAtDesc(sessionId))
+            .orElse(null);
+        if (session == null) return 0;
+
+        String expiryStr = redis.opsForValue().get(TIMER_KEY + session.getId());
         if (expiryStr == null) return 0;
         long expiryMs = Long.parseLong(expiryStr);
         long remaining = (expiryMs - System.currentTimeMillis()) / 1000;
@@ -80,6 +85,7 @@ public class SessionService {
 
     private Session findOrThrow(UUID id) {
         return sessionRepo.findById(id)
+            .or(() -> sessionRepo.findFirstByInterviewIdOrderByStartedAtDesc(id))
             .orElseThrow(() -> new EntityNotFoundException("Session not found: " + id));
     }
 }
