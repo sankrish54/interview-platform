@@ -88,13 +88,18 @@ public class ReportingService {
 
     private int calculateStreak(List<Report> reports) {
         if (reports.isEmpty()) return 0;
-        // Simplified streak: count consecutive days with at least one session
+        java.util.Set<java.time.LocalDate> uniqueDays = reports.stream()
+            .map(r -> r.getCreatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate())
+            .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        List<java.time.LocalDate> sortedDays = new java.util.ArrayList<>(uniqueDays);
+        if (sortedDays.isEmpty()) return 0;
         int streak = 1;
-        for (int i = 0; i < reports.size() - 1; i++) {
-            long diffMs = reports.get(i).getCreatedAt().toEpochMilli()
-                - reports.get(i + 1).getCreatedAt().toEpochMilli();
-            if (diffMs < 86_400_000 * 2) streak++; // within 2 days
-            else break;
+        for (int i = sortedDays.size() - 1; i > 0; i--) {
+            if (sortedDays.get(i).minusDays(1).equals(sortedDays.get(i - 1))) {
+                streak++;
+            } else {
+                break;
+            }
         }
         return streak;
     }

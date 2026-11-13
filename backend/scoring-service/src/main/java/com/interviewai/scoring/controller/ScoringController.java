@@ -74,22 +74,24 @@ public class ScoringController {
                 }
 
                 // Safe code — run against all test cases
-                return Flux.fromIterable(req.testCases())
+                var testCases = req.testCases() != null ? req.testCases() : java.util.List.<TestCase>of();
+                return Flux.fromIterable(testCases)
                     .flatMapSequential(tc -> {
                         total.incrementAndGet();
-                        return pistonClient.execute(req.code(), req.language(), tc.input())
+                        String inputVal = tc.input() != null ? tc.input() : "";
+                        return pistonClient.execute(req.code(), req.language(), inputVal)
                             .map(result -> {
-                                String actualOut = result.stdout().trim();
+                                String actualOut = result.stdout() != null ? result.stdout().trim() : "";
                                 String expected  = (tc.expectedOutput() != null ? tc.expectedOutput() : "").trim();
                                 boolean pass     = actualOut.equals(expected);
                                 if (pass) passed.incrementAndGet();
                                 return Map.<String, Object>of(
-                                    "input",          tc.input(),
+                                    "input",          inputVal,
                                     "expectedOutput", expected,
                                     "actualOutput",   actualOut,
-                                    "stderr",         result.stderr(),
+                                    "stderr",         result.stderr() != null ? result.stderr() : "",
                                     "passed",         pass,
-                                    "status",         pass ? "Accepted" : (result.isOk() ? "Wrong Answer" : result.status())
+                                    "status",         pass ? "Accepted" : (result.isOk() ? "Wrong Answer" : (result.status() != null ? result.status() : "Error"))
                                 );
                             });
                     })
@@ -97,7 +99,7 @@ public class ScoringController {
                     .map(results -> {
                         int p = passed.get();
                         int t = total.get();
-                        String verdict = p == t ? "Accepted" : (p == 0 ? "Wrong Answer" : "Partial");
+                        String verdict = t == 0 ? "No Tests" : (p == t ? "Accepted" : (p == 0 ? "Wrong Answer" : "Partial"));
                         return ResponseEntity.ok(Map.<String, Object>of(
                             "verdict",     verdict,
                             "passed",      p,

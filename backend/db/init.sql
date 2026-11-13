@@ -194,3 +194,22 @@ INSERT INTO questions (title, description, difficulty, category, tags, test_case
   '[{"input": "userId=user1, 101 requests in 60s", "expected_output": "First 100: 200 OK, 101st: 429 Too Many Requests", "is_hidden": false}]'::jsonb
 )
 ON CONFLICT DO NOTHING;
+
+-- Custom questions table
+CREATE TABLE IF NOT EXISTS custom_questions (
+    id            BIGSERIAL PRIMARY KEY,
+    title         VARCHAR(300) NOT NULL,
+    description   TEXT NOT NULL,
+    question_type VARCHAR(20) NOT NULL DEFAULT 'THEORY',
+    difficulty    VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
+    category      VARCHAR(50) NOT NULL DEFAULT 'GENERAL',
+    tags          VARCHAR(500),
+    hints         TEXT,
+    source_file   VARCHAR(300),
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_cq_category   ON custom_questions(category);
+CREATE INDEX IF NOT EXISTS idx_cq_difficulty ON custom_questions(difficulty);
+CREATE INDEX IF NOT EXISTS idx_cq_source     ON custom_questions(source_file);
+

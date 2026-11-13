@@ -203,11 +203,10 @@ public class PistonClient {
     }
 
     private void deleteDir(Path dir) {
-        try {
-            Files.walk(dir)
-                 .sorted(java.util.Comparator.reverseOrder())
-                 .map(Path::toFile)
-                 .forEach(File::delete);
+        try (var stream = Files.walk(dir)) {
+            stream.sorted(java.util.Comparator.reverseOrder())
+                  .map(Path::toFile)
+                  .forEach(File::delete);
         } catch (IOException ignored) {}
     }
 

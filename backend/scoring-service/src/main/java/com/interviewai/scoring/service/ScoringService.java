@@ -115,8 +115,9 @@ public class ScoringService {
         double correctness = switch (exec.status()) {
             case "OK", "Accepted" -> 100.0;
             case "Wrong Answer"   -> 50.0;
-            case "Compile Error"  -> 20.0;
             case "Time Limit Exceeded" -> 30.0;
+            case "Runtime Error"  -> 25.0;
+            case "Compile Error"  -> 20.0;
             case "Blocked"        -> 10.0;
             default               -> 60.0;
         };

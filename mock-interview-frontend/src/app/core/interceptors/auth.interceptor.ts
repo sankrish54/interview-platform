@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
 const DEMO_TOKEN = 'demo-token-offline';
+const REFRESH_FAILED = '__REFRESH_FAILED__';
 
 // Shared state across interceptor invocations for refresh token concurrency control
 let isRefreshing = false;
@@ -76,7 +77,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             }),
             catchError((refreshError) => {
               isRefreshing = false;
-              refreshTokenSubject.next(null);
+              refreshTokenSubject.next(REFRESH_FAILED);
 
               // Don't redirect if candidate is in the interview flow (setup or active session)
               if (router.url.includes('/interview')) {
@@ -96,6 +97,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             filter((newToken) => newToken !== null),
             take(1),
             switchMap((newToken) => {
+              if (newToken === REFRESH_FAILED) {
+                return throwError(() => error);
+              }
               const retryReq = req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } });
               return next(retryReq);
             })

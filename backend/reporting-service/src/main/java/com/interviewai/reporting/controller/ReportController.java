@@ -36,7 +36,7 @@ public class ReportController {
         Report report = reportingService.getBySessionId(sessionId);
         boolean isAdmin = auth != null && auth.getAuthorities().stream()
             .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin && report.getCandidateId() != null && !report.getCandidateId().toString().equals(userId)) {
+        if (!isAdmin && (report.getCandidateId() == null || !report.getCandidateId().toString().equals(userId))) {
             throw new org.springframework.web.server.ResponseStatusException(
                 HttpStatus.FORBIDDEN, "You are not authorized to view this report"
             );
