@@ -452,64 +452,167 @@
           }
         }
 
-        @if (question()?.questionType === 'THEORY') {
-          <!-- Theory answer panel -->
+        @if (question()?.questionType !== 'CODING') {
+          <!-- Non-coding / Theory / Architecture answer panel -->
           <div class="theory-panel">
             <div class="theory-header">
-              <span class="theory-title">{{ question()!.title }}</span>
-              <span class="badge" [class.badge-easy]="question()!.difficulty === 'EASY'" [class.badge-medium]="question()!.difficulty === 'MEDIUM'" [class.badge-hard]="question()!.difficulty === 'HARD'">{{ question()!.difficulty }}</span>
+              <div class="theory-title-group">
+                <span class="theory-title">{{ question()!.title }}</span>
+                <span class="badge" [class.badge-easy]="question()!.difficulty === 'EASY'" [class.badge-medium]="question()!.difficulty === 'MEDIUM'" [class.badge-hard]="question()!.difficulty === 'HARD'">{{ question()!.difficulty }}</span>
+              </div>
+
+              <!-- Input Mode Toggle -->
+              <div class="input-mode-toggle">
+                @if (nonCodingInputMode() === 'voice') {
+                  <span class="mode-pill voice-active">
+                    <span class="pulse-dot"></span> Voice Input (Default)
+                  </span>
+                  <button type="button" class="btn-mode-switch" (click)="switchToTyping()" id="switch-to-typing-btn" title="Switch to typing your answer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                      <rect x="2" y="4" width="20" height="16" rx="2"/>
+                      <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/>
+                    </svg>
+                    Switch to Typing
+                  </button>
+                } @else {
+                  <span class="mode-pill typing-active">
+                    ⌨️ Typing Mode
+                  </span>
+                  <button type="button" class="btn-mode-switch" (click)="switchToVoice()" id="switch-to-voice-btn" title="Switch back to oral voice input">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+                    </svg>
+                    Switch to Voice
+                  </button>
+                }
+              </div>
             </div>
 
             @if (question()!.hints?.length) {
               <div class="theory-hints">
-                <span class="hints-label">Hints:</span>
+                <span class="hints-label">Key Topics to Address:</span>
                 @for (hint of question()!.hints; track $index) {
                   <span class="hint-chip">{{ hint }}</span>
                 }
               </div>
             }
 
-            <textarea
-              class="theory-textarea"
-              [value]="theoryAnswer() || liveTranscript()"
-              (input)="theoryAnswer.set($any($event.target).value)"
-              [disabled]="theorySubmitted()"
-              [placeholder]="isListening() ? 'Listening... Speak your answer now' : 'Type your answer here... Include system tradeoffs, scaling considerations, and architecture details.'"
-              rows="14">
-            </textarea>
-
-            @if (!theorySubmitted()) {
-              <div class="theory-actions">
-                <span class="theory-wordcount">{{ theoryWordCount() }} words</span>
-
-                <!-- Voice answer button -->
-                @if (speechSupported()) {
-                  <button class="btn-voice-theory" [class.recording]="isListening()"
-                          (click)="toggleSpeech()"
-                          [title]="isListening() ? 'Stop voice input' : 'Speak your response'">
-                    @if (isListening()) {
-                      <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
-                      Stop Recording
-                    } @else {
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
-                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
-                      </svg>
-                      Voice Input
-                    }
+            <!-- ── VOICE MODE (Default) ────────────────────────── -->
+            @if (nonCodingInputMode() === 'voice') {
+              <div class="voice-workspace" [class.is-recording]="isListening()">
+                <div class="voice-hero">
+                  <button type="button" class="mic-pulse-ring" [class.active]="isListening()" (click)="toggleSpeech()"
+                          [title]="isListening() ? 'Pause microphone' : 'Start speaking'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="30" height="30">
+                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+                    </svg>
                   </button>
-                }
+                  <div class="voice-status">
+                    @if (isListening()) {
+                      <div class="voice-status-title">Listening to your answer...</div>
+                      <div class="voice-status-sub">Speak clearly. Discuss architecture, tradeoffs, and failure modes.</div>
+                      <div class="voice-wave-bars">
+                        <span class="bar bar-1"></span>
+                        <span class="bar bar-2"></span>
+                        <span class="bar bar-3"></span>
+                        <span class="bar bar-4"></span>
+                        <span class="bar bar-5"></span>
+                      </div>
+                    } @else {
+                      <div class="voice-status-title">Microphone is paused</div>
+                      <div class="voice-status-sub">Click the microphone button to start speaking your answer.</div>
+                    }
+                  </div>
+                </div>
 
-                <button class="btn btn-submit btn-sm" (click)="submitTheoryAnswer()" [disabled]="!theoryAnswer().trim() && !liveTranscript().trim()">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
-                    <polyline points="20 6 9 17 4 12"/>
-                  </svg>
-                  Submit Answer
-                </button>
+                <div class="live-transcript-card">
+                  <div class="transcript-card-header">
+                    <span class="transcript-label">Live Spoken Response:</span>
+                    <span class="transcript-words">{{ theoryWordCount() }} words captured</span>
+                  </div>
+                  <div class="transcript-content" [class.placeholder]="!liveTranscript().trim() && !theoryAnswer().trim()">
+                    {{ (liveTranscript() || theoryAnswer()).trim() || 'Speak into your microphone. Your answer will appear here in real time as you speak...' }}
+                  </div>
+                </div>
+
+                @if (!theorySubmitted()) {
+                  <div class="voice-actions-bar">
+                    <div class="left-actions">
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="toggleSpeech()">
+                        @if (isListening()) {
+                          <span>⏸️ Pause Mic</span>
+                        } @else {
+                          <span>🎙️ Resume Mic</span>
+                        }
+                      </button>
+                      @if ((liveTranscript() || theoryAnswer()).trim()) {
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="clearTranscript()">
+                          🗑️ Clear
+                        </button>
+                      }
+                    </div>
+
+                    <div class="right-actions">
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="switchToTyping()">
+                        Prefer typing instead?
+                      </button>
+                      <button type="button" class="btn btn-submit btn-sm" (click)="submitTheoryAnswer()"
+                              [disabled]="!liveTranscript().trim() && !theoryAnswer().trim()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        Submit Voice Answer
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="theory-submitted-banner">
+                    ✅ Voice answer submitted & evaluated! Review the AI feedback in chat, then click <strong>Next Question</strong> below to continue.
+                  </div>
+                }
               </div>
-            } @else {
-              <div class="theory-submitted-banner">
-                Answer submitted. Click "Next Question" to continue.
+            }
+
+            <!-- ── TYPING MODE (User clicked Switch to Typing) ──── -->
+            @if (nonCodingInputMode() === 'typing') {
+              <div class="typing-workspace">
+                <textarea
+                  class="theory-textarea"
+                  [value]="theoryAnswer() || liveTranscript()"
+                  (input)="theoryAnswer.set($any($event.target).value)"
+                  [disabled]="theorySubmitted()"
+                  placeholder="Type your answer here... Include system tradeoffs, scaling considerations, and architecture details."
+                  rows="14">
+                </textarea>
+
+                @if (!theorySubmitted()) {
+                  <div class="theory-actions">
+                    <span class="theory-wordcount">{{ theoryWordCount() }} words</span>
+
+                    <div class="typing-action-buttons">
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="switchToVoice()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+                        </svg>
+                        Switch back to Voice
+                      </button>
+
+                      <button type="button" class="btn btn-submit btn-sm" (click)="submitTheoryAnswer()" [disabled]="!theoryAnswer().trim() && !liveTranscript().trim()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        Submit Answer
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="theory-submitted-banner">
+                    ✅ Written answer submitted! Click <strong>Next Question</strong> below to continue.
+                  </div>
+                }
               </div>
             }
           </div>

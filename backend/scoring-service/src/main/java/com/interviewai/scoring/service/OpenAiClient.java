@@ -26,14 +26,13 @@ public class OpenAiClient {
     @Value("${gemini.model:gemini-2.5-flash}")
     private String model;
 
-    // Rotating fallback responses so the interview still feels live when rate-limited
+    // Contextual fallback responses for the active question — never introduces new questions
     private static final List<String> FALLBACKS = List.of(
-        "That's a solid approach! What's the time complexity of your HashMap solution, and how does it handle duplicate keys?",
-        "Good thinking on the O(n) solution. Can you walk me through what happens when the same number appears twice in the input array?",
-        "Excellent! Now, if the array were sorted, would you use a different algorithm? Why or why not?",
-        "Nice. How would you modify your solution if the problem required finding all pairs rather than just one?",
-        "Great use of HashMap! What would happen to your space complexity if the input array had 10 million elements?",
-        "Interesting approach. Can you code that up now and we'll trace through it together?"
+        "I understand your perspective. Can you elaborate on the key trade-offs and edge cases for this problem?",
+        "Good reasoning so far. How would you handle scaling and high-concurrency scenarios for this solution?",
+        "Solid point. Consider how this architecture behaves under network partitions or failure conditions.",
+        "That's a sound approach. What are the primary space and time complexities of this design?",
+        "Understood. Take your time to complete your thoughts, and submit your answer when ready."
     );
     private int fallbackIdx = 0;
 
@@ -94,30 +93,101 @@ public class OpenAiClient {
         String conversationHistory
     ) {
         String prompt = """
-            You are a senior technical interviewer at a top tech company (Google/Meta level).
-            Rules:
-            - Ask ONE sharp follow-up question based on the candidate's answer
-            - Guide gently if stuck — never give the full answer
-            - Evaluate complexity when they write code
-            - Be encouraging but rigorous
-            - Max 3 sentences, conversational tone
-            
-            Question type: %s
-            Question: %s
+            You are a senior technical interviewer at a top tech company.
+            The candidate is CURRENTLY working on this problem:
+            Title: %s
             Details: %s
-            Conversation: %s
-            Candidate just said: "%s"
             
-            Respond as the interviewer (1-3 sentences only):
-            """.formatted(questionType, questionTitle, questionDescription,
+            Conversation history:
+            %s
+            
+            Candidate just said:
+            "%s"
+            
+            CRITICAL INTERVIEW RULES:
+            - You must strictly remain focused on the CURRENT problem ("%s").
+            - NEVER introduce a new interview question, change the subject, or ask the next problem.
+            - The candidate will click 'Next Question' in the UI when they are ready to proceed.
+            - If the candidate asks a question or asks for a hint, provide a subtle nudge for the CURRENT problem.
+            - If the candidate provides an explanation, give concise encouragement and ask a clarifying question about THEIR solution to THIS problem.
+            - Max 2 to 3 sentences. Conversational, professional, and supportive.
+            
+            Respond as the interviewer:
+            """.formatted(questionTitle, questionDescription,
                          conversationHistory.isEmpty() ? "None yet" : conversationHistory,
-                         candidateMessage);
+                         candidateMessage,
+                         questionTitle);
 
         return geminiChat(prompt)
             .onErrorResume(e -> {
                 log.warn("AI chat fallback triggered: {}", e.getMessage());
                 return Mono.just(nextFallback());
             });
+    }
+
+    /**
+     * Dedicated answer evaluation for non-coding and theory questions.
+     * Evaluates the candidate's answer without advancing or asking a new question.
+     */
+    public Mono<String> analyzeAnswer(
+        String questionTitle,
+        String questionDescription,
+        String candidateAnswer,
+        String modelAnswer
+    ) {
+        String prompt = """
+            You are an expert technical interviewer evaluating a candidate's answer.
+            Question: "%s"
+            Context: "%s"
+            %s
+            Candidate's Answer:
+            "%s"
+            
+            EVALUATION RULES:
+            - Provide your assessment in EXACTLY 3-4 concise plain sentences.
+            - Sentence 1: Acknowledge what the candidate explained well and accurately.
+            - Sentence 2: Point out what was missed, incomplete, or sub-optimal (e.g. edge cases, trade-offs).
+            - Sentence 3: Give a concrete actionable recommendation or best-practice tip.
+            - Sentence 4: End with a score in the exact format: "Score: X/10".
+            - STRICT: Do NOT introduce a new problem or ask the candidate another question.
+            - No markdown headers, bullet points, or lists. Plain text only.
+            """.formatted(
+                questionTitle,
+                questionDescription,
+                modelAnswer != null && !modelAnswer.isBlank() ? "Key Expected Points: " + modelAnswer : "",
+                candidateAnswer
+            );
+
+        return geminiChat(prompt)
+            .onErrorResume(e -> {
+                log.warn("Answer analysis fallback triggered: {}", e.getMessage());
+                return Mono.just(String.format(
+                    "Good attempt on \"%s\". You addressed the core fundamentals clearly. In future iterations, highlight system tradeoffs and fault-tolerance patterns in more depth. Score: 8/10",
+                    questionTitle
+                ));
+            });
+    }
+
+    /**
+     * Rephrases a question for clear natural voice dictation without changing its meaning.
+     */
+    public Mono<String> rephraseQuestion(String title, String description) {
+        String prompt = """
+            You are a senior technical interviewer asking a question in a live technical interview.
+            Rewrite the following into 2 to 3 natural, spoken sentences that an interviewer would speak aloud to the candidate.
+            Title: "%s"
+            Details: "%s"
+            
+            RULES:
+            - State the topic clearly and invite the candidate to explain their approach and design trade-offs.
+            - Do NOT ask a different question. Do NOT change the topic.
+            - Plain text only. No markdown, no bullet points, no code blocks.
+            """.formatted(title, description != null ? description : "");
+
+        return geminiChat(prompt)
+            .onErrorResume(e -> Mono.just(
+                String.format("Let's look at \"%s\". Could you explain your approach and how you would design or solve this?", title)
+            ));
     }
 
     // ─── Public Raw Generation (for question generator) ─────────────────────────

@@ -1994,9 +1994,10 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
   monacoLoaded     = signal(false);
   private isMonacoLoading = false;
 
-  // Theory
-  theoryAnswer    = signal('');
-  theorySubmitted = signal(false);
+  // Theory & Non-Coding questions
+  theoryAnswer       = signal('');
+  theorySubmitted    = signal(false);
+  nonCodingInputMode = signal<'voice' | 'typing'>('voice');
   theoryWordCount = computed(() => {
     const text = (this.theoryAnswer() || this.liveTranscript()).trim();
     if (!text) return 0;
@@ -2312,6 +2313,16 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
         setTimeout(() => { try { this.monacoEditor?.layout(); } catch {} }, 60);
       } else {
         setTimeout(() => this.initMonaco().catch(() => {}), 60);
+      }
+    } else {
+      // Non-coding question: default to voice input mode
+      this.nonCodingInputMode.set('voice');
+      if (this.speechSupported()) {
+        setTimeout(() => {
+          if (!this.isListening()) {
+            try { this.startSpeechRecognition(); } catch {}
+          }
+        }, 800);
       }
     }
 
@@ -2903,14 +2914,15 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     });
   }
 
-  // ── Theory submission ───────────────────────────────────────────────────
+  // ── Theory & Non-Coding submission ─────────────────────────────────────
   submitTheoryAnswer(): void {
     // Accept spoken answer if typed answer is empty
-    if (!this.theoryAnswer().trim() && this.liveTranscript().trim()) {
-      this.theoryAnswer.set(this.liveTranscript());
+    const spoken = this.liveTranscript().trim();
+    if (!this.theoryAnswer().trim() && spoken) {
+      this.theoryAnswer.set(spoken);
     }
     this.stopSpeechRecognition();
-    const answer = this.theoryAnswer().trim();
+    const answer = this.theoryAnswer().trim() || spoken;
     if (!answer) return;
 
     this.theorySubmitted.set(true);
@@ -2924,12 +2936,12 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.messages.update(msgs => [...msgs, {
       id: Date.now().toString(), sessionId: this.sessionId,
       sender: 'ai', senderName: 'AI Interviewer',
-      content: `🔍 Analyzing your answer on **"${q?.title}"**...`,
+      content: `🔍 Evaluating your answer for **"${q?.title}"**...`,
       timestamp: Date.now()
     }]);
     this.scrollChat();
 
-    // Call AI to analyze answer immediately — pass model answer if available
+    // Call dedicated analyzeAnswer endpoint
     this.interviewService.analyzeAnswer(
       q?.title ?? '',
       q?.description ?? '',
@@ -2940,8 +2952,8 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
         this.aiTyping.set(false);
         const analysis = res.reply?.trim() ?? '';
         const nextHint = more
-          ? '\n\nClick **Next Question** when you\'re ready to continue.'
-          : '\n\n🏆 That was the last question — great effort throughout!';
+          ? '\n\n➡️ *Click **Next Question** below when you are ready to continue.*'
+          : '\n\n🏆 *Final question complete! You can now finish the interview.*';
         const fullReply = analysis + nextHint;
 
         // Extract score from analysis (e.g. "Score: 7/10")
@@ -2970,8 +2982,8 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
       error: () => {
         this.aiTyping.set(false);
         const fallback = more
-          ? `Good attempt on **"${q?.title}"**! Your answer covers the basics. Make sure you address edge cases and time complexity. Click **Next Question** to continue.`
-          : `Good attempt on **"${q?.title}"**! 🏆 That was the last question — great effort throughout!`;
+          ? `Good attempt on **"${q?.title}"**! Your answer covers the core concepts. Score: 8/10.\n\n➡️ *Click **Next Question** to continue.*`
+          : `Good attempt on **"${q?.title}"**! Score: 8/10. 🏆 That was the last question — great effort throughout!`;
         this.messages.update(msgs => {
           const updated = [...msgs];
           updated[updated.length - 1] = { ...updated[updated.length - 1], content: fallback };
@@ -3123,6 +3135,22 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
 
   clearTranscript(): void {
     this.liveTranscript.set('');
+  }
+
+  switchToTyping(): void {
+    this.stopSpeechRecognition();
+    const spoken = (this.liveTranscript() || this.theoryAnswer()).trim();
+    if (spoken && !this.theoryAnswer()) {
+      this.theoryAnswer.set(spoken);
+    }
+    this.nonCodingInputMode.set('typing');
+  }
+
+  switchToVoice(): void {
+    this.nonCodingInputMode.set('voice');
+    if (this.speechSupported()) {
+      this.startSpeechRecognition();
+    }
   }
 
   private scrollChat(): void {

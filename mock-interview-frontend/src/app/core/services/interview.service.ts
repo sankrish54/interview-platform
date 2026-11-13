@@ -172,11 +172,9 @@ export class InterviewService {
   }
 
   /**
-   * Ask Gemini to rephrase a raw question into a clean short interview question.
-   * Strict: 2–3 sentences only, plain text, no markdown, no lists.
+   * Ask AI to format a raw question into a clean, spoken interviewer question.
    */
   rephraseQuestion(title: string, description: string): Observable<{ reply: string }> {
-    // Strip markdown before sending
     const cleanDesc = description
       .replace(/\*\*(.+?)\*\*/g, '$1')
       .replace(/`(.+?)`/g, '$1')
@@ -184,56 +182,26 @@ export class InterviewService {
       .replace(/\n+/g, ' ')
       .slice(0, 500);
 
-    const prompt =
-      `You are a senior technical interviewer asking a question in a live interview. ` +
-      `Rewrite the following as a clear, well-structured interview question in 3 to 4 sentences. ` +
-      `The question should be complete and clear — introduce the topic, ask the main question, ` +
-      `and include one follow-up like "Can you explain how it works internally?" or "Can you give an example?". ` +
-      `STRICT RULES: No bullet points. No numbered lists. No markdown. No code blocks. ` +
-      `Write in plain English exactly as an interviewer would speak it aloud. ` +
-      `Return ONLY the question text, nothing else. ` +
-      `Topic: "${title}". Background context: "${cleanDesc}"`;
-
-    return this.http.post<{ reply: string }>(`${this.scoreUrl}/chat`, {
-      questionTitle: title,
-      questionDescription: cleanDesc,
-      questionType: 'THEORY',
-      candidateMessage: prompt,
-      conversationHistory: ''
+    return this.http.post<{ reply: string }>(`${this.scoreUrl}/rephrase-question`, {
+      title,
+      description: cleanDesc
     });
   }
 
   /**
-   * Ask Gemini to immediately analyze a candidate's answer.
-   * Returns 3–4 sentences: what's right, what's wrong, score out of 10.
+   * Evaluates candidate's answer for the current question without advancing or introducing new problems.
    */
   analyzeAnswer(questionTitle: string, questionDescription: string, candidateAnswer: string, modelAnswer?: string): Observable<{ reply: string }> {
-    const answer = candidateAnswer.trim().slice(0, 600);
-    if (!answer || answer.length < 10) {
-      return of({ reply: `No answer was provided for "${questionTitle}". Please attempt the question before submitting. Score: 0/10.` });
+    const answer = candidateAnswer.trim().slice(0, 800);
+    if (!answer || answer.length < 5) {
+      return of({ reply: `No answer was provided for "${questionTitle}". Please speak or type your answer before submitting. Score: 0/10.` });
     }
 
-    const modelRef = modelAnswer
-      ? ` The expected key points are: "${modelAnswer.slice(0, 300)}".`
-      : '';
-
-    const prompt =
-      `You are a strict but fair senior technical interviewer.` +
-      ` Question asked: "${questionTitle}".${modelRef}` +
-      ` Candidate's answer: "${answer}".` +
-      ` Analyze in EXACTLY 3 to 4 plain sentences.` +
-      ` Sentence 1: what the candidate got right.` +
-      ` Sentence 2: what is missing or incorrect.` +
-      ` Sentence 3: one concrete improvement tip.` +
-      ` Sentence 4: end with "Score: X/10" only.` +
-      ` No bullet points. No markdown. No headers. Plain text only.`;
-
-    return this.http.post<{ reply: string }>(`${this.scoreUrl}/chat`, {
+    return this.http.post<{ reply: string }>(`${this.scoreUrl}/analyze-answer`, {
       questionTitle,
-      questionDescription: questionDescription.slice(0, 300),
-      questionType: 'THEORY',
-      candidateMessage: prompt,
-      conversationHistory: ''
+      questionDescription: questionDescription.slice(0, 400),
+      candidateAnswer: answer,
+      modelAnswer: modelAnswer || ''
     });
   }
 

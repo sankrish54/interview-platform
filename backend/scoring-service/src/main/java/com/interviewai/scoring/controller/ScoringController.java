@@ -160,8 +160,8 @@ public class ScoringController {
 
     /**
      * POST /scoring/chat
-     * Real-time AI interviewer chat powered by OpenAI.
-     * Called each time the candidate sends a message in the interview chat panel.
+     * Real-time AI interviewer chat powered by OpenAI/Gemini.
+     * Guides candidate strictly on the CURRENT question without introducing new problems.
      */
     @PostMapping("/chat")
     public Mono<ResponseEntity<Map<String, String>>> aiChat(
@@ -173,6 +173,37 @@ public class ScoringController {
             req.questionType(),
             req.candidateMessage(),
             req.conversationHistory()
+        ).map(reply -> ResponseEntity.ok(Map.of("reply", reply)));
+    }
+
+    /**
+     * POST /scoring/analyze-answer
+     * Evaluates a candidate's verbal or written answer for the current question.
+     * Returns structured feedback and score without asking a new question.
+     */
+    @PostMapping("/analyze-answer")
+    public Mono<ResponseEntity<Map<String, String>>> analyzeAnswer(
+        @RequestBody AnalyzeAnswerRequest req
+    ) {
+        return openAiClient.analyzeAnswer(
+            req.questionTitle(),
+            req.questionDescription(),
+            req.candidateAnswer(),
+            req.modelAnswer()
+        ).map(reply -> ResponseEntity.ok(Map.of("reply", reply)));
+    }
+
+    /**
+     * POST /scoring/rephrase-question
+     * Formats question for clear spoken interviewer dictation.
+     */
+    @PostMapping("/rephrase-question")
+    public Mono<ResponseEntity<Map<String, String>>> rephraseQuestion(
+        @RequestBody RephraseQuestionRequest req
+    ) {
+        return openAiClient.rephraseQuestion(
+            req.title(),
+            req.description()
         ).map(reply -> ResponseEntity.ok(Map.of("reply", reply)));
     }
 
@@ -253,5 +284,17 @@ public class ScoringController {
         String experienceLevel,
         String interviewType,
         int count
+    ) {}
+
+    public record AnalyzeAnswerRequest(
+        String questionTitle,
+        String questionDescription,
+        String candidateAnswer,
+        String modelAnswer
+    ) {}
+
+    public record RephraseQuestionRequest(
+        String title,
+        String description
     ) {}
 }
