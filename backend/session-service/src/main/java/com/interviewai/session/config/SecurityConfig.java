@@ -35,10 +35,12 @@ public class SecurityConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
     private final JwtTokenProvider jwt;
+    private final org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
 
     // Explicit constructor — avoid @RequiredArgsConstructor with anonymous inner classes
-    public SecurityConfig(JwtTokenProvider jwt) {
+    public SecurityConfig(JwtTokenProvider jwt, org.springframework.data.redis.core.StringRedisTemplate redisTemplate) {
         this.jwt = jwt;
+        this.redisTemplate = redisTemplate;
     }
 
     @Bean
@@ -72,6 +74,7 @@ public class SecurityConfig {
     @Bean
     public OncePerRequestFilter jwtFilter() {
         JwtTokenProvider jwtRef = this.jwt; // capture reference for use in filter
+        org.springframework.data.redis.core.StringRedisTemplate redisRef = this.redisTemplate;
         return new OncePerRequestFilter() {
             @Override
             protected void doFilterInternal(
@@ -82,6 +85,14 @@ public class SecurityConfig {
                     String token = header.substring(7);
                     try {
                         if (jwtRef.validateToken(token)) {
+                            String jti = jwtRef.parseClaims(token).getId();
+                            if (jti != null && Boolean.TRUE.equals(redisRef.hasKey("jwt:blacklist:" + jti))) {
+                                log.warn("REST request rejected — revoked JWT (jti={})", jti);
+                                res.setStatus(401);
+                                res.setContentType("application/json");
+                                res.getWriter().write("{\"error\":\"Token has been revoked — please log in again\",\"status\":401}");
+                                return;
+                            }
                             String userId = jwtRef.getUserId(token).toString();
                             String role   = jwtRef.parseClaims(token).get("role", String.class);
                             if (role == null) role = "CANDIDATE";

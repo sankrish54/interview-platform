@@ -8,6 +8,8 @@ jwt:
 spring:
   application:
     name: api-gateway
+  codec:
+    max-in-memory-size: 25MB
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}

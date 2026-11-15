@@ -93,10 +93,6 @@ public class SessionController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "You are not authorized to view this timer");
         }
-        if (!isAdmin && !session.getCandidateId().toString().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "You are not authorized to view this timer");
-        }
         long remaining = sessionService.getRemainingSeconds(sessionId);
         return ResponseEntity.ok(Map.of("remainingSeconds", remaining));
     }

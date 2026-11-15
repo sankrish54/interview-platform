@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 public class PistonClient {
 
     private static final int TIMEOUT_SECONDS = 10;
+    private static final int MAX_CODE_SIZE = 65536; // 64 KB limit
 
     // ─── Safety blacklist ─────────────────────────────────────────────────────
 
@@ -30,13 +31,20 @@ public class PistonClient {
         "import shutil", "import pathlib", "__import__",
         "os.system", "os.popen", "os.exec", "os.remove", "os.unlink", "os.rmdir",
         "subprocess.run", "subprocess.call", "subprocess.Popen",
-        "shutil.rmtree", "eval(", "exec(",
+        "shutil.rmtree", "eval(", "exec(", "open(",
         "require('child_process')", "require(\"child_process\")",
-        "Runtime.getRuntime().exec", "ProcessBuilder"
+        "require('fs')", "require(\"fs\")", "from 'fs'", "from \"fs\"",
+        "Runtime.getRuntime().exec", "ProcessBuilder",
+        "java.io.File", "java.io.FileOutputStream", "java.io.FileInputStream",
+        "java.io.FileWriter", "java.io.FileReader", "java.io.RandomAccessFile",
+        "java.nio.file", "System.exit"
     );
 
     private void assertSafeCode(String code) {
         if (code == null) return;
+        if (code.length() > MAX_CODE_SIZE) {
+            throw new IllegalArgumentException("Source code exceeds maximum allowed size (64 KB)");
+        }
         for (String pattern : BLOCKED_PATTERNS) {
             if (code.contains(pattern)) {
                 throw new IllegalArgumentException(
@@ -91,7 +99,7 @@ public class PistonClient {
         Path tempFile = Files.createTempFile("mip_js_", ".js");
         try {
             Files.writeString(tempFile, code);
-            return exec(List.of("node", tempFile.toString()), stdin);
+            return exec(List.of("node", "--max-old-space-size=128", tempFile.toString()), stdin);
         } finally {
             Files.deleteIfExists(tempFile);
         }
@@ -112,7 +120,7 @@ public class PistonClient {
                 return new ExecutionResult("Compile Error", "", compile.stderr(), "—", "—");
             }
             // Run
-            return exec(List.of("java", "-cp", tempDir.toString(), className), stdin);
+            return exec(List.of("java", "-Xmx128m", "-cp", tempDir.toString(), className), stdin);
         } finally {
             deleteDir(tempDir);
         }

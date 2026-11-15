@@ -91,7 +91,7 @@ public class PdfQuestionService {
     // ── PDFBox text extraction ────────────────────────────────────────────
 
     private String extractText(MultipartFile file) throws IOException {
-        try (PDDocument doc = Loader.loadPDF(file.getBytes())) {
+        try (PDDocument doc = Loader.loadPDF(new org.apache.pdfbox.io.RandomAccessReadBuffer(file.getInputStream()))) {
             PDFTextStripper stripper = new PDFTextStripper();
             stripper.setSortByPosition(true);
             return stripper.getText(doc);
@@ -198,14 +198,13 @@ public class PdfQuestionService {
 
     private CustomQuestion toEntity(Map<String, Object> item, String filename) {
         CustomQuestion q = new CustomQuestion();
-        q.setTitle(String.valueOf(item.getOrDefault("title", "Untitled Question")).substring(0, Math.min(300,
-            String.valueOf(item.getOrDefault("title", "Untitled Question")).length())));
+        q.setTitle(truncate(String.valueOf(item.getOrDefault("title", "Untitled Question")), 300));
         q.setDescription(String.valueOf(item.getOrDefault("description", "")));
-        q.setQuestionType(String.valueOf(item.getOrDefault("questionType", "THEORY")).toUpperCase());
-        q.setDifficulty(String.valueOf(item.getOrDefault("difficulty", "MEDIUM")).toUpperCase());
-        q.setCategory(String.valueOf(item.getOrDefault("category", "GENERAL")).toUpperCase());
-        q.setTags(String.valueOf(item.getOrDefault("tags", "")));
-        q.setSourceFile(filename);
+        q.setQuestionType(truncate(String.valueOf(item.getOrDefault("questionType", "THEORY")).toUpperCase(), 20));
+        q.setDifficulty(truncate(String.valueOf(item.getOrDefault("difficulty", "MEDIUM")).toUpperCase(), 20));
+        q.setCategory(truncate(String.valueOf(item.getOrDefault("category", "GENERAL")).toUpperCase(), 50));
+        q.setTags(truncate(String.valueOf(item.getOrDefault("tags", "")), 500));
+        q.setSourceFile(truncate(filename != null ? filename : "unknown.pdf", 300));
 
         // Hints: can be a List or a String
         Object hintsObj = item.get("hints");
@@ -215,6 +214,11 @@ public class PdfQuestionService {
             q.setHints(String.valueOf(hintsObj));
         }
         return q;
+    }
+
+    private static String truncate(String s, int maxLen) {
+        if (s == null) return "";
+        return s.length() <= maxLen ? s : s.substring(0, maxLen);
     }
 
     private List<CustomQuestion> deduplicateByTitle(List<CustomQuestion> questions) {
