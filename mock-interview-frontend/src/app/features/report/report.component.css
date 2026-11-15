@@ -147,7 +147,7 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.radar-wrapper { max-width: 320px; margin: 0 auto; }
+.radar-wrapper { max-width: 380px; margin: 0 auto; padding: 0 8px; }
 .bar-wrapper { height: 240px; }
 
 /* ── Metrics table ───────────────────────────────────────── */

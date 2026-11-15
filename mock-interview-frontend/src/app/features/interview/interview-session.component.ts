@@ -2081,15 +2081,17 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.speechSupported.set(!!SR);
 
     // Check TTS support and pre-warm voices (Chrome loads voices async)
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
+    if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
       this.ttsSupported.set(true);
       // Trigger initial load
-      this.cachedVoices = window.speechSynthesis.getVoices();
+      this.cachedVoices = typeof window.speechSynthesis.getVoices === 'function' ? window.speechSynthesis.getVoices() : [];
       // voiceschanged fires when Chrome finishes loading remote voices — cache them
       this.voicesChangedHandler = () => {
-        this.cachedVoices = window.speechSynthesis.getVoices();
+        this.cachedVoices = typeof window.speechSynthesis.getVoices === 'function' ? window.speechSynthesis.getVoices() : [];
       };
-      window.speechSynthesis.addEventListener('voiceschanged', this.voicesChangedHandler);
+      if (typeof (window.speechSynthesis as any)?.addEventListener === 'function') {
+        (window.speechSynthesis as any).addEventListener('voiceschanged', this.voicesChangedHandler);
+      }
     }
 
     // Read interview mode from sessionStorage (set by setup component)
@@ -2604,7 +2606,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
       timestamp: Date.now()
     }]);
     // Start TTS welcome for AI mode
-    if (this.ttsEnabled() && this.ttsSupported()) {
+    if (this.ttsEnabled() && this.ttsSupported() && typeof SpeechSynthesisUtterance !== 'undefined') {
       const utterance = new SpeechSynthesisUtterance(
         "No peer joined in time. Switching to AI interview mode. I will be your interviewer. Lets begin!"
       );
@@ -3289,7 +3291,7 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
     this.stopMediaStream();
     // Remove TTS voice listener
     if (this.voicesChangedHandler) {
-      window.speechSynthesis?.removeEventListener('voiceschanged', this.voicesChangedHandler);
+      (window.speechSynthesis as any)?.removeEventListener?.('voiceschanged', this.voicesChangedHandler);
     }
   }
 }

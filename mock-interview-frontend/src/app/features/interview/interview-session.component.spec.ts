@@ -9,8 +9,13 @@ describe('InterviewSessionComponent', () => {
   const theory = { ...coding, id: 'q2', title: 'Explain maps', questionType: 'THEORY', testCases: [] };
 
   beforeEach(() => {
-    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak: vi.fn(), getVoices: vi.fn(() => []) });
-    service = { executeCode: vi.fn(() => of({ verdict: 'Accepted', passed: 1, total: 1, testResults: [] })), aiInterviewerChat: vi.fn(() => of({ reply: 'Follow up' })) };
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak: vi.fn(), getVoices: vi.fn(() => []), addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    service = {
+      executeCode: vi.fn(() => of({ verdict: 'Accepted', passed: 1, total: 1, testResults: [] })),
+      aiInterviewerChat: vi.fn(() => of({ reply: 'Follow up' })),
+      analyzeAnswer: vi.fn(() => of({ feedback: 'Good explanation', score: 85 })),
+      endSession: vi.fn(() => of({ status: 'COMPLETED' }))
+    };
     ws = { disconnect: vi.fn() };
     router = { navigate: vi.fn() };
     component = new InterviewSessionComponent(route, router, service, ws, auth);
@@ -78,6 +83,8 @@ describe('InterviewSessionComponent', () => {
     expect(component.peerWaiting()).toBe(false);
     component.endSession();
     expect(ws.disconnect).toHaveBeenCalled();
+    expect(component.interviewDone()).toBe(true);
+    component.goToReport();
     expect(router.navigate).toHaveBeenCalledWith(['/report', 's1']);
   });
 });

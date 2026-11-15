@@ -4,11 +4,13 @@ import { of, throwError } from 'rxjs';
 describe('LoginComponent', () => {
   let auth: any;
   let router: any;
+  let route: any;
   let component: LoginComponent;
   beforeEach(() => {
     auth = { isAuthenticated: vi.fn(() => false), login: vi.fn(() => of({})) };
     router = { navigate: vi.fn() };
-    component = new LoginComponent(auth, router);
+    route = { snapshot: { queryParams: {} } };
+    component = new LoginComponent(auth, router, route);
   });
 
   it('redirects authenticated users during initialization', () => {

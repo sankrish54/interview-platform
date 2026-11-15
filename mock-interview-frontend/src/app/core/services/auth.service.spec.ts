@@ -78,6 +78,7 @@ describe('AuthService', () => {
     expect(service.getAccessToken()).toBe('new-access');
 
     service.logout();
+    http.expectOne('/api/auth/logout').flush({ success: true });
     expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem('mip_access_token')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/auth/login']);

@@ -273,13 +273,25 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         options: {
           responsive: true,
           maintainAspectRatio: true,
+          layout: {
+            padding: {
+              top: 12,
+              bottom: 12,
+              left: 20,
+              right: 20
+            }
+          },
           scales: {
             r: {
               min: 0, max: 100,
               ticks: { color: '#6b6890', stepSize: 20, backdropColor: 'transparent' },
               grid: { color: 'rgba(255,255,255,0.06)' },
               angleLines: { color: 'rgba(255,255,255,0.06)' },
-              pointLabels: { color: '#a5a3c8', font: { size: 11, family: 'Inter' } }
+              pointLabels: {
+                color: '#a5a3c8',
+                font: { size: 11, family: 'Inter', weight: 500 },
+                padding: 10
+              }
             }
           },
           plugins: { legend: { display: false } }

@@ -6,11 +6,11 @@ import { AuthService } from '../services/auth.service';
 describe('auth guards', () => {
   const route = {} as any;
   const state = { url: '/dashboard' } as any;
-  let auth: { isAuthenticated: ReturnType<typeof vi.fn> };
+  let auth: { isAuthenticated: ReturnType<typeof vi.fn>; getAccessToken: ReturnType<typeof vi.fn> };
   let navigate: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    auth = { isAuthenticated: vi.fn() };
+    auth = { isAuthenticated: vi.fn(), getAccessToken: vi.fn(() => null) };
     navigate = vi.fn();
     TestBed.configureTestingModule({ providers: [
       { provide: AuthService, useValue: auth },

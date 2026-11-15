@@ -30,10 +30,9 @@ describe('DashboardComponent', () => {
     expect(component.interviews()).toEqual([]);
   });
 
-  it('formats interview labels and safely draws only when a canvas exists', () => {
-    expect(component.getTypeIcon('MIXED')).toBe('⚡');
-    expect(component.getTypeIcon('OTHER')).toBe('📋');
-    expect(component.getModeLabel('AI')).toBe('🤖 AI');
-    component.drawProgressRing();
+  it('formats interview labels', () => {
+    expect(component.getTypeLabel('MIXED')).toBe('Full Stack Round');
+    expect(component.getTypeLabel('OTHER')).toBe('OTHER Round');
+    expect(component.getModeLabel('AI')).toBe('AI Interviewer');
   });
 });
