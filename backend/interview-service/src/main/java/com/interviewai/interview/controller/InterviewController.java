@@ -67,7 +67,7 @@ public class InterviewController {
     }
 
     /** Join an interview (sets status to IN_PROGRESS, creates session via session-service) */
-    @PutMapping("/{id}/join")
+    @RequestMapping(value = "/{id}/join", method = {RequestMethod.PUT, RequestMethod.POST})
     public ResponseEntity<ApiResponse<SessionResponse>> join(
         @PathVariable UUID id,
         @RequestBody JoinRequest req,
@@ -83,7 +83,7 @@ public class InterviewController {
     }
 
     /** Mark interview as completed — owner or ADMIN only */
-    @PutMapping("/{id}/complete")
+    @RequestMapping(value = "/{id}/complete", method = {RequestMethod.PUT, RequestMethod.POST})
     public ResponseEntity<ApiResponse<InterviewResponse>> complete(@PathVariable UUID id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String userId = auth.getName();
