@@ -76,6 +76,7 @@ export class InterviewSetupComponent {
         }
 
         const interviewId = res.data.id;
+        sessionStorage.setItem('currentInterviewId', interviewId);
         this.interviewService.startSession(interviewId, this.timeLimitMin()).subscribe({
           next: (sessionRes) => {
 
@@ -87,6 +88,8 @@ export class InterviewSetupComponent {
               return;
             }
 
+            sessionStorage.setItem('currentSessionId', sessionId);
+            sessionStorage.setItem(`session_for_interview_${interviewId}`, sessionId);
             console.log('[Setup] Session created:', sessionId, '— navigating to session...');
             this.router.navigate(['/interview', sessionId]);
           },

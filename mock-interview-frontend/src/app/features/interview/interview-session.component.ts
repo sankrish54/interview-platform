@@ -3177,6 +3177,13 @@ export class InterviewSessionComponent implements OnInit, OnDestroy, AfterViewIn
         next: () => console.log('[Session] Marked completed in backend'),
         error: (err) => console.warn('[Session] endSession error:', err)
       });
+      const currentInterviewId = sessionStorage.getItem('currentInterviewId');
+      if (currentInterviewId) {
+        this.interviewService.completeInterview(currentInterviewId).subscribe({
+          next: () => console.log('[Interview] Marked completed in backend'),
+          error: (err) => console.warn('[Interview] complete error:', err)
+        });
+      }
     }
 
     const history = this.qaHistory();

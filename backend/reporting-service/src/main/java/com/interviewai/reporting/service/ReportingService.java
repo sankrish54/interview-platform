@@ -46,6 +46,7 @@ public class ReportingService {
     @Transactional(readOnly = true)
     public Report getBySessionId(UUID sessionId) {
         return reportRepo.findBySessionId(sessionId)
+            .or(() -> reportRepo.findByInterviewId(sessionId))
             .orElseThrow(() -> new IllegalArgumentException("Report not found for session: " + sessionId));
     }
 

@@ -77,9 +77,22 @@ class ReportingServiceTest {
     }
 
     @Test
+    void testGetBySessionId_FallbackToInterviewId() {
+        UUID interviewId = UUID.randomUUID();
+        Report report = Report.builder().sessionId(UUID.randomUUID()).totalScore(82.0).build();
+        when(repository.findBySessionId(interviewId)).thenReturn(Optional.empty());
+        when(repository.findByInterviewId(interviewId)).thenReturn(Optional.of(report));
+
+        Report result = service.getBySessionId(interviewId);
+
+        assertEquals(report, result);
+    }
+
+    @Test
     void testGetBySessionId_NotFoundThrows() {
         UUID sessionId = UUID.randomUUID();
         when(repository.findBySessionId(sessionId)).thenReturn(Optional.empty());
+        when(repository.findByInterviewId(sessionId)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> service.getBySessionId(sessionId));
     }

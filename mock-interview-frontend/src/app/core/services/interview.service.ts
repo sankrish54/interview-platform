@@ -42,6 +42,10 @@ export class InterviewService {
     return this.http.put<ApiResponse<Session>>(`${this.interviewUrl}/${id}/join`, { role });
   }
 
+  completeInterview(id: string): Observable<ApiResponse<Interview>> {
+    return this.http.post<ApiResponse<Interview>>(`${this.interviewUrl}/${id}/complete`, {});
+  }
+
   // ── Sessions ────────────────────────────────────────────────
   startSession(interviewId: string, timeLimitMin = 45): Observable<ApiResponse<Session>> {
     const params = new HttpParams().set('timeLimitMin', timeLimitMin);
