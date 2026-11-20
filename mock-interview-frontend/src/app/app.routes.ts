@@ -40,11 +40,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/report/report.component').then(m => m.ReportComponent),
     title: 'Interview Report — InterviewAI'
   },
-  {
-    path: 'admin/pdf-upload',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/admin/pdf-upload.component').then(m => m.PdfUploadComponent),
-    title: 'Question Bank — InterviewAI'
-  },
+  { path: 'admin/pdf-upload', redirectTo: '/dashboard', pathMatch: 'full' },
   { path: '**', redirectTo: '/auth/login' }
 ];
