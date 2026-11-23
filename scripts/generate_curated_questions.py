@@ -7,7 +7,7 @@ import re
 QUESTIONS = {
     'SPRING': [
         {
-            'id': 'ts11', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts11', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring Bean Scopes and Prototype Injection into Singleton',
             'tags': ['spring', 'bean-scopes', 'prototype', 'singleton', 'lookup'],
             'hints': ['singleton vs prototype, object-provider, @Lookup, scoped proxy'],
@@ -15,7 +15,7 @@ QUESTIONS = {
             'answer': 'Spring scopes: Singleton (one instance per ApplicationContext, default), Prototype (new instance every time requested), Request (one per HTTP request), Session (one per HTTP session), Application (one per ServletContext). Prototype-in-Singleton problem: Since Singleton is instantiated once at startup, any Prototype bean injected via @Autowired is only injected once, effectively behaving like a Singleton. Solutions: 1) Method Injection using @Lookup: Spring CGLIB dynamically overrides the method to fetch a new prototype instance from ApplicationContext on each call. 2) ObjectProvider<T> or Provider<T>: Inject ObjectProvider<MyPrototype> and call provider.getObject() whenever a new instance is needed. 3) Scoped Proxy: Mark the prototype with @Scope(value = "prototype", proxyMode = ScopedProxyMode.TARGET_CLASS), injecting a proxy that delegates calls to a fresh instance.'
         },
         {
-            'id': 'ts12', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts12', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Spring Bean Lifecycle and Extension Points',
             'tags': ['spring', 'bean-lifecycle', 'bpp', 'post-construct'],
             'hints': ['Instantiation, populate properties, Aware interfaces, BeanPostProcessor, @PostConstruct, InitializingBean, DisposableBean'],
@@ -23,7 +23,7 @@ QUESTIONS = {
             'answer': 'Complete Spring Bean Lifecycle: 1) Bean definition loading and BeanFactoryPostProcessor execution. 2) Instantiation: Constructor reflection creates the raw instance. 3) Populate properties: Dependencies injected via reflection. 4) Aware interfaces: setBeanName(), setBeanFactory(), setApplicationContext() invoked. 5) BeanPostProcessor.postProcessBeforeInitialization(): Executed before any custom init methods; processes @PostConstruct. 6) Initialization callbacks: InitializingBean.afterPropertiesSet(), then custom init-method defined in @Bean(initMethod="..."). 7) BeanPostProcessor.postProcessAfterInitialization(): Wraps bean in dynamic proxies (AOP, @Transactional, @Async). 8) Bean is ready for use. 9) Destruction: Container shutdown triggers @PreDestroy, then DisposableBean.destroy(), then custom destroy-method.'
         },
         {
-            'id': 'ts13', 'questionType': 'THEORY', 'difficulty': 'EASY', 'category': 'CODING',
+            'id': 'ts13', 'questionType': 'THEORY', 'difficulty': 'EASY', 'category': 'JAVA_BACKEND',
             'title': 'BeanFactory vs ApplicationContext in Spring',
             'tags': ['spring', 'beanfactory', 'applicationcontext', 'ioc'],
             'hints': ['lazy loading vs eager pre-instantiation, enterprise features, i18n, event publication'],
@@ -31,7 +31,7 @@ QUESTIONS = {
             'answer': 'BeanFactory is the basic IoC container (org.springframework.beans.factory.BeanFactory). It provides basic DI and lazily instantiates singletons only when getBean() is called, keeping memory footprint low (useful for constrained environments). ApplicationContext (org.springframework.context.ApplicationContext) is a sub-interface extending BeanFactory with enterprise capabilities: 1) Eager pre-instantiation of singletons at startup, detecting configuration errors early. 2) Built-in MessageSource for internationalization (i18n). 3) ApplicationEventPublisher for loosely-coupled event publication and listening (@EventListener). 4) Integrated resource loading (ResourceLoader). 5) Automatic registration of BeanPostProcessors and BeanFactoryPostProcessors. In production Spring applications and Spring Boot, ApplicationContext is always preferred.'
         },
         {
-            'id': 'ts14', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts14', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Spring Circular Dependency and Three-Level Cache',
             'tags': ['spring', 'circular-dependency', 'three-level-cache', 'singleton'],
             'hints': ['singletonObjects, earlySingletonObjects, singletonFactories, constructor vs setter'],
@@ -39,7 +39,7 @@ QUESTIONS = {
             'answer': 'Spring uses a 3-level cache in DefaultSingletonBeanRegistry to resolve circular references for setter/field injection: Level 1 (singletonObjects): Fully initialized beans ready for production. Level 2 (earlySingletonObjects): Early raw bean instances created before initialization (resolves circular refs without re-invoking ObjectFactory). Level 3 (singletonFactories): ObjectFactories holding early lambdas that can generate early proxy references if AOP applies. Flow (Bean A depends on B, B depends on A): A is created, early reference registered in Level 3. While injecting properties, Spring sees B is needed, creates B. B needs A, checks Level 1 (miss), Level 2 (miss), Level 3 (hit: retrieves A from factory, moves A to Level 2 earlySingletonObjects). B completes and is added to Level 1. Control returns to A, which completes and moves to Level 1. Why constructor injection fails: Neither bean can be instantiated first; Spring cannot instantiate A without calling constructor which requires B, causing BeanCurrentlyInCreationException. In Spring Boot 2.6+, circular dependencies are disabled by default (spring.main.allow-circular-references=false).'
         },
         {
-            'id': 'ts15', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts15', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Spring AOP Proxy Mechanisms and Self-Invocation Issue',
             'tags': ['spring', 'aop', 'proxy', 'cglib', 'self-invocation'],
             'hints': ['JDK dynamic proxy vs CGLIB, self-invocation bypass, AopContext.currentProxy()'],
@@ -47,7 +47,7 @@ QUESTIONS = {
             'answer': 'Spring AOP uses dynamic proxies: 1) JDK Dynamic Proxy: Used when the target class implements an interface. Proxies are generated at runtime using java.lang.reflect.Proxy, delegating to an InvocationHandler. 2) CGLIB (Code Generation Library): Used for concrete classes without interfaces (and default in Spring Boot 2+). Generates dynamic bytecode subclasses at runtime, intercepting methods via MethodInterceptor. Self-Invocation Problem: Spring AOP advice (@Transactional, @Async, @Cacheable) executes because callers invoke the proxy, which wraps the call with interception logic before delegating to the target object. When methodA() calls methodB() within the same class (this.methodB()), the call bypasses the proxy and executes directly on the raw instance, so the transaction interceptor is never invoked. Solutions: 1) Extract methodB() into a separate bean. 2) Self-inject the bean using @Autowired private MyService self; and call self.methodB(). 3) Use AopContext.currentProxy() with exposeProxy=true. 4) Use AspectJ compile-time or load-time weaving instead of Spring AOP proxies.'
         },
         {
-            'id': 'ts16', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts16', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring @Transactional Propagation Behaviors',
             'tags': ['spring', 'transactions', 'propagation', 'rollback'],
             'hints': ['REQUIRED, REQUIRES_NEW, NESTED, SUPPORTS, MANDATORY, NOT_SUPPORTED, NEVER'],
@@ -55,7 +55,7 @@ QUESTIONS = {
             'answer': 'Propagation defines transaction boundary behavior when a transactional method is called by another: 1) REQUIRED (default): Joins existing transaction if one exists; creates a new one if none. If outer or inner fails, entire transaction rolls back. 2) REQUIRES_NEW: Suspends the existing outer transaction and always starts an independent, new transaction. Inner transaction commits or rolls back independently of outer. Real-world use: Audit logging or notifications that must persist even if the main financial transfer rolls back. 3) NESTED: Executes within a nested transaction using JDBC savepoints if an active transaction exists. If the nested transaction fails, it rolls back to the savepoint without affecting the outer transaction; however, if the outer transaction rolls back, nested work also rolls back. Real-world use: Optional sub-steps like applying bonus points. 4) SUPPORTS: Runs in transaction if caller has one, otherwise runs non-transactionally. 5) MANDATORY: Requires an existing transaction; throws TransactionRequiredException if none. 6) NOT_SUPPORTED: Suspends active transaction and runs non-transactionally. 7) NEVER: Throws exception if active transaction exists.'
         },
         {
-            'id': 'ts17', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts17', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring @Transactional Rollback Rules on Exceptions',
             'tags': ['spring', 'transactions', 'rollback', 'exceptions'],
             'hints': ['RuntimeException vs Checked Exception, rollbackFor, noRollbackFor'],
@@ -63,7 +63,7 @@ QUESTIONS = {
             'answer': 'Default Rollback Behavior: By default, Spring @Transactional only marks the transaction for rollback on unchecked exceptions (subclasses of RuntimeException) and Errors. If a checked exception (inheriting from java.lang.Exception) is thrown, Spring commits the transaction despite the exception. Why: Spring follows the EJB convention that checked exceptions represent expected business recovery conditions, not unexpected system failures. How to fix: Explicitly specify rollbackFor = Exception.class or the specific checked exceptions on the annotation: @Transactional(rollbackFor = {Exception.class, CustomBusinessException.class}). Conversely, noRollbackFor = SpecificException.class can prevent rollback for benign errors.'
         },
         {
-            'id': 'ts18', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts18', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Transaction Isolation Levels and Database Concurrency Anomalies',
             'tags': ['spring', 'database', 'isolation-levels', 'acid', 'concurrency'],
             'hints': ['READ_UNCOMMITTED, READ_COMMITTED, REPEATABLE_READ, SERIALIZABLE, dirty read, non-repeatable read, phantom read'],
@@ -71,7 +71,7 @@ QUESTIONS = {
             'answer': 'Isolation levels in Spring (@Transactional(isolation = Isolation.XYZ)): 1) READ_UNCOMMITTED: Allows Dirty Reads (reading uncommitted changes from concurrent transactions that may later roll back). Lowest isolation, highest throughput. 2) READ_COMMITTED (default in PostgreSQL, Oracle, SQL Server): Prevents Dirty Reads. Suffers from Non-Repeatable Reads: reading the same row twice within a transaction returns different values because another transaction committed an update in between. 3) REPEATABLE_READ (default in MySQL InnoDB): Prevents Dirty and Non-Repeatable Reads via Multi-Version Concurrency Control (MVCC) snapshot reads. Can theoretically suffer from Phantom Reads: executing a range query (e.g. count WHERE age > 30) returns newly inserted rows committed by another transaction (InnoDB prevents this via Next-Key Locking). 4) SERIALIZABLE: Strictest isolation; executes transactions as if strictly sequential. Eliminates all anomalies using predicate/range locks, but causes high lock contention and risk of serialization failures/deadlocks.'
         },
         {
-            'id': 'ts19', 'questionType': 'THEORY', 'difficulty': 'EASY', 'category': 'CODING',
+            'id': 'ts19', 'questionType': 'THEORY', 'difficulty': 'EASY', 'category': 'JAVA_BACKEND',
             'title': '@SpringBootApplication Internals and Component Scanning',
             'tags': ['spring-boot', 'annotations', 'componentscan', 'configuration'],
             'hints': ['@Configuration, @EnableAutoConfiguration, @ComponentScan, package scanning'],
@@ -79,7 +79,7 @@ QUESTIONS = {
             'answer': '@SpringBootApplication is a meta-annotation combining three primary annotations: 1) @SpringBootConfiguration (specialized @Configuration): Identifies the class as a source of bean definitions and allows context configuration. 2) @EnableAutoConfiguration: Enables Spring Boot auto-configuration mechanism by reading META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports. 3) @ComponentScan: Tells Spring to scan the package of the annotated class and all its subpackages for @Component, @Service, @Repository, and @Controller beans. Package Scanning Caveat: Because @ComponentScan default base package is the package where the main class resides, placing beans in an outside package (e.g. com.other.service while main is com.app.MainApplication) means Spring will not discover them, leading to NoSuchBeanDefinitionException. Solutions: Move beans into a subpackage of main, or explicitly declare @ComponentScan(basePackages = {"com.app", "com.other"}).'
         },
         {
-            'id': 'ts20', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts20', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': '@ConfigurationProperties vs @Value in Spring Boot',
             'tags': ['spring-boot', 'configuration', 'properties', 'validation'],
             'hints': ['type safety, relaxed binding, validation, immutability with records'],
@@ -87,7 +87,7 @@ QUESTIONS = {
             'answer': '@Value: Injects individual property values using SpEL/expressions (@Value("${app.timeout:5000}")). Drawbacks: No relaxed binding, no hierarchical grouping, no type safety (runtime casting errors), no validation, scattered property keys across classes. @ConfigurationProperties: Binds a hierarchical group of properties to a structured POJO or Java Record (@ConfigurationProperties(prefix = "app.mail")). Advantages: 1) Type-safety: Strongly typed fields (Duration, DataSize, nested objects, lists). 2) Relaxed binding: app.mail.max-threads, app.mail.maxThreads, and APP_MAIL_MAX_THREADS all bind seamlessly. 3) Validation: Supports JSR-380 (@Validated, @NotNull, @Min) to fail-fast on startup if configuration is invalid. 4) Immutability: Works with Java Records with constructor binding (@ConfigurationPropertiesScan).'
         },
         {
-            'id': 'ts21', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts21', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Designing and Implementing a Custom Spring Boot Starter',
             'tags': ['spring-boot', 'starter', 'autoconfiguration', 'conditional'],
             'hints': ['pom.xml, autoconfigure, spring.factories vs AutoConfiguration.imports, @ConditionalOnMissingBean'],
@@ -95,7 +95,7 @@ QUESTIONS = {
             'answer': 'A custom starter typically consists of two modules: 1) my-starter: An empty pom that pulls in dependencies and the auto-configure module for consumer convenience. 2) my-starter-autoconfigure: Contains the actual configuration code. Key steps: 1) Define Properties: A POJO marked with @ConfigurationProperties(prefix = "custom.feature") with getters/setters. 2) AutoConfiguration Class: Marked with @AutoConfiguration, @EnableConfigurationProperties(CustomProperties.class), and conditional annotations: @ConditionalOnClass(TargetService.class), @ConditionalOnProperty(prefix = "custom.feature", name = "enabled", havingValue = "true", matchIfMissing = true). 3) Define Beans: Methods annotated with @Bean and @ConditionalOnMissingBean, allowing consuming apps to override the default bean. 4) Modern Registration in Spring Boot 3: Place the fully qualified class name in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports (in Spring Boot 1 & 2 it was META-INF/spring.factories under EnableAutoConfiguration key).'
         },
         {
-            'id': 'ts22', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts22', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring Boot Actuator: Custom Endpoints and Prometheus Scraping',
             'tags': ['spring-boot', 'actuator', 'prometheus', 'metrics', 'micrometer'],
             'hints': ['@Endpoint, @ReadOperation, @WriteOperation, Micrometer, management.endpoints'],
@@ -103,7 +103,7 @@ QUESTIONS = {
             'answer': 'Spring Boot Actuator provides operational endpoints (health, info, metrics, env, loggers) for monitoring running services. Custom Endpoint: Annotate class with @Component and @Endpoint(id = "releaseInfo"). Use @ReadOperation for GET requests (read data), @WriteOperation for POST requests (mutate state/toggle feature), and @DeleteOperation for DELETE. Prometheus Integration: Add micrometer-registry-prometheus dependency. Spring Boot automatically configures PrometheusMeterRegistry. Expose endpoint via management.endpoints.web.exposure.include=health,info,prometheus. Prometheus scrapes /actuator/prometheus at regular intervals (pull model) formatted in Prometheus text exposition format. Application code records custom metrics via Micrometer MeterRegistry (Counter.increment(), Timer.record(), Gauge.builder()).'
         },
         {
-            'id': 'ts23', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts23', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring Boot Graceful Shutdown Mechanics',
             'tags': ['spring-boot', 'shutdown', 'graceful', 'kubernetes'],
             'hints': ['server.shutdown=graceful, timeout, active request draining, SIGTERM'],
@@ -111,7 +111,7 @@ QUESTIONS = {
             'answer': 'Graceful shutdown allows the embedded web server (Tomcat/Jetty/Undertow) to stop accepting new HTTP requests while allowing in-flight requests to complete within a configured grace period before the JVM terminates. Why critical in Kubernetes: When a pod is terminated (scale-down, rolling update), Kubernetes sends SIGTERM. Without graceful shutdown, the container exits immediately, aborting active user transactions, breaking HTTP connections, and throwing 502/503 errors to clients. Configuration: 1) server.shutdown=graceful (enables graceful shutdown on web server). 2) spring.lifecycle.timeout-per-shutdown-phase=30s (maximum time allowed for active requests to finish before forceful abort). Kubernetes coordination: Combine with a preStop sleep hook (e.g. sleep 5) to allow ingress controllers and kube-proxy time to remove the terminating pod IP from endpoints before the app stops listening.'
         },
         {
-            'id': 'ts24', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts24', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Virtual Threads (Project Loom) in Spring Boot 3.2+',
             'tags': ['spring-boot', 'virtual-threads', 'loom', 'concurrency'],
             'hints': ['spring.threads.virtual.enabled=true, carrier threads, thread pinning, synchronized vs ReentrantLock'],
@@ -119,7 +119,7 @@ QUESTIONS = {
             'answer': 'Virtual Threads (Java 21+) are lightweight user-mode threads managed by the JVM rather than OS kernel threads. In Spring Boot 3.2+, enabling spring.threads.virtual.enabled=true configures Tomcat and @Async executors to dispatch each incoming request on a new virtual thread instead of pooling platform threads. Throughput Advantage: Traditional thread-per-request models are constrained to ~200-500 platform threads due to OS memory (1MB stack per thread). When threads block on database/HTTP calls, they idle. Virtual threads unmount from their underlying OS "carrier thread" upon blocking and remount when I/O completes. Millions of virtual threads can run concurrently with near-zero memory overhead. Thread Pinning Caveat: A virtual thread is "pinned" to its carrier thread when blocking inside a synchronized block or native method (JNI). When pinned, the carrier thread cannot be released, degrading concurrency. Fix: Replace synchronized blocks guarding I/O operations with java.util.concurrent.locks.ReentrantLock.'
         },
         {
-            'id': 'ts25', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts25', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'GraalVM Native Image and Ahead-of-Time (AOT) in Spring Boot 3',
             'tags': ['spring-boot', 'graalvm', 'aot', 'native-image'],
             'hints': ['Ahead-of-Time compilation, instant startup, low memory, reflection configuration, closed-world assumption'],
@@ -127,7 +127,7 @@ QUESTIONS = {
             'answer': 'Spring Boot 3 AOT engine processes the application at build time: evaluates @Conditional annotations, pre-generates bean definitions, and produces reachability metadata. GraalVM native-image compiler then compiles Java bytecode directly into a standalone platform-specific binary using the Closed-World Assumption. Benefits: 1) Instant Startup: Starts in 10-50 milliseconds (vs 2-5 seconds on JVM), ideal for AWS Lambda / GCP Cloud Run and rapid scaling. 2) Minimal Memory Footprint: Consumes ~30-50MB RAM (vs 300-500MB on JVM) by eliminating JVM class metadata and JIT compiler runtime overhead. Trade-offs & Limitations: 1) Closed-World Assumption requires explicit reachability metadata (reflection-config.json) for reflection, dynamic proxies, serialization, and resource loading. 2) Long build times: Compiling native images requires significant CPU and memory (several minutes). 3) Peak throughput: JIT-compiled HotSpot JVM can outperform native image in long-running steady-state applications due to runtime profile-guided optimization.'
         },
         {
-            'id': 'ts26', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts26', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'HikariCP Connection Pool Tuning and Leak Detection',
             'tags': ['spring-boot', 'hikaricp', 'database', 'connection-pool'],
             'hints': ['maximumPoolSize, minimumIdle, connectionTimeout, leakDetectionThreshold'],
@@ -135,7 +135,7 @@ QUESTIONS = {
             'answer': 'HikariCP is the default, high-performance JDBC connection pool in Spring Boot. Key Configuration Parameters: 1) maximumPoolSize: Total connections (active + idle). Sizing formula (PostgreSQL/Oracle recommendation): pool_size = (core_count * 2) + effective_spindle_count. A modest pool size (10-30) often yields higher throughput than 200+ by eliminating disk I/O thrashing and database context switching. 2) connectionTimeout: Milliseconds to wait for a connection from pool before throwing SQLException (default 30s; recommend 3-5s in high-traffic APIs to fail fast). 3) minimumIdle: Recommend keeping equal to maximumPoolSize (fixed pool) for consistent performance. 4) idleTimeout & maxLifetime: maxLifetime should be 30-60 seconds shorter than database server wait_timeout to prevent using severed connections. Leak Detection: Set spring.datasource.hikari.leak-detection-threshold=5000 (ms). If a thread holds a connection longer than 5 seconds without returning it to the pool, HikariCP logs an Apparent connection leak exception with full stack trace showing where the connection was checked out.'
         },
         {
-            'id': 'ts27', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts27', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Modern Spring Security 6 SecurityFilterChain Architecture',
             'tags': ['spring-security', 'filterchain', 'authentication', 'security'],
             'hints': ['SecurityFilterChain bean, HttpSecurity, AuthenticationManager, UserDetailsService'],
@@ -143,7 +143,7 @@ QUESTIONS = {
             'answer': 'Spring Security 6 (Spring Boot 3) completely removed WebSecurityConfigurerAdapter in favor of a component-based model exposing a SecurityFilterChain @Bean. Architecture: 1) SecurityFilterChain Bean: Defined with @Bean public SecurityFilterChain filterChain(HttpSecurity http) throws Exception. Configured via lambda DSL (http.authorizeHttpRequests(auth -> auth.requestMatchers("/public/**").permitAll().anyRequest().authenticated())). 2) AuthenticationManager: Exposed via AuthenticationConfiguration.getAuthenticationManager(). 3) UserDetailsService & PasswordEncoder: Expose DaoAuthenticationProvider or configure UserDetailsService bean with BCryptPasswordEncoder. 4) Stateless Session Policy: http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) for token-based APIs. 5) Custom Filters: Added via http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class). The lambda DSL enforces explicit, immutable configuration without method chaining side-effects.'
         },
         {
-            'id': 'ts28', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts28', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'CSRF (Cross-Site Request Forgery) in REST vs Session Applications',
             'tags': ['spring-security', 'csrf', 'security', 'cors'],
             'hints': ['CSRF token, SameSite cookie, stateless REST, Bearer token'],
@@ -151,7 +151,7 @@ QUESTIONS = {
             'answer': 'CSRF Attack: An attacker tricks an authenticated browser into submitting unauthorized requests to a target website where the victim is logged in. Because browsers automatically attach ambient credentials (cookies, HTTP basic auth) to cross-origin requests, the target server cannot differentiate legitimate user requests from attacker-triggered requests. Why Cookie-Auth Requires CSRF: If a session ID or JWT is stored in an HTTP cookie, any third-party malicious website can forge a POST request to your API and the browser will attach the cookie automatically. CSRF protection requires a cryptographically random token (synchronizer token) stored on the client and sent in a custom header (X-XSRF-TOKEN); cross-origin sites cannot read this token due to the Same-Origin Policy. Why Stateless Bearer REST APIs Disable CSRF: Mobile apps and SPAs that store tokens in memory/localStorage send the token via Authorization: Bearer <JWT> header. Browsers never automatically attach custom headers to cross-origin requests. Since no ambient credentials are used, CSRF attacks are impossible and http.csrf(csrf -> csrf.disable()) is safe.'
         },
         {
-            'id': 'ts29', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts29', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'CORS Configuration and Filter Ordering in Spring Boot',
             'tags': ['spring-boot', 'cors', 'spring-security', 'web'],
             'hints': ['Preflight OPTIONS, Access-Control-Allow-Origin, CorsConfigurationSource, filter order'],
@@ -159,7 +159,7 @@ QUESTIONS = {
             'answer': 'CORS Mechanism: Browsers enforce Same-Origin Policy (SOP). When a frontend at http://localhost:4200 calls an API at https://api.example.com, the browser sends a preflight OPTIONS request with Origin, Access-Control-Request-Method, and Access-Control-Request-Headers. The server must respond with matching Access-Control-Allow-Origin, Access-Control-Allow-Methods, and Access-Control-Allow-Headers headers. Why Preflight Fails with 401/403: Preflight OPTIONS requests sent by the browser do NOT contain credentials or Authorization headers. If Spring Security filter chain runs before the CORS filter and requires authentication on all endpoints, it rejects the preflight request with 401/403, causing the browser to abort the actual request. Proper Solution: 1) Define a CorsConfigurationSource @Bean registering allowed origins, methods, headers, and credentials. 2) Enable it in Spring Security: http.cors(cors -> cors.configurationSource(corsConfigurationSource())). This places Spring CorsFilter ahead of Spring Security authentication filters, ensuring OPTIONS requests receive valid CORS headers without authentication.'
         },
         {
-            'id': 'ts30', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts30', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'OAuth 2.0 Authorization Code Flow with PKCE',
             'tags': ['spring-security', 'oauth2', 'pkce', 'oidc'],
             'hints': ['code_verifier, code_challenge, public client, authorization code interception'],
@@ -167,7 +167,7 @@ QUESTIONS = {
             'answer': 'Problem with Standard Auth Code in Public Clients: SPAs (Angular/React) and mobile apps cannot safely store a client_secret because frontend code is publicly inspectable. In standard flow, an attacker could intercept the authorization code from the redirect URL and exchange it for access tokens at the token endpoint without a secret. PKCE Solution (RFC 7636): 1) Client Generates Verifier: The client generates a cryptographically random code_verifier (43-128 chars) and hashes it with SHA-256 to create the code_challenge. 2) Authorization Request: Client redirects user to Authorization Server passing code_challenge and code_challenge_method=S256 (storing code_verifier securely in memory). 3) User Authenticates & Consents: Auth Server records the code_challenge and redirects back with an authorization_code. 4) Token Exchange: Client makes a POST request to /oauth2/token sending the authorization_code AND the plain code_verifier. 5) Verification: Auth Server computes SHA-256(code_verifier) and compares it with the saved code_challenge. If they match, it issues access & ID tokens. Even if an attacker intercepts the authorization code, they cannot redeem it without the original code_verifier.'
         },
         {
-            'id': 'ts31', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts31', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring Method-Level Security with @PreAuthorize and SpEL',
             'tags': ['spring-security', 'method-security', 'preauthorize', 'spel'],
             'hints': ['@EnableMethodSecurity, @PreAuthorize, @PostAuthorize, SpEL, @PreFilter'],
@@ -175,7 +175,7 @@ QUESTIONS = {
             'answer': 'Method security restricts execution of specific service or repository methods based on the authenticated user principal. Enablement: Annotate a configuration class with @EnableMethodSecurity(prePostEnabled = true) in Spring Security 6. Key Annotations: 1) @PreAuthorize: Evaluates SpEL before method execution. If expression evaluates to false, throws AccessDeniedException (403). Examples: @PreAuthorize("hasRole(\'ADMIN\')"), @PreAuthorize("hasAuthority(\'USER_READ\')"), @PreAuthorize("#userId == authentication.principal.id") (verifies user can only access their own data). 2) @PostAuthorize: Evaluates expression after method executes; has access to returnObject. Useful for resource ownership checks: @PostAuthorize("returnObject.owner == authentication.name"). 3) @PreFilter & @PostFilter: Filters collections before method invocation or after return based on predicates. SpEL Evaluation: Managed by MethodSecurityExpressionHandler and SecurityEvaluationContextExtension, integrating with Spring SecurityContextHolder.'
         },
         {
-            'id': 'ts32', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts32', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring MVC DispatcherServlet Request Processing Lifecycle',
             'tags': ['spring-mvc', 'dispatcherservlet', 'handlermapping', 'rest'],
             'hints': ['Front Controller, HandlerMapping, HandlerAdapter, HttpMessageConverter, ViewResolver'],
@@ -183,7 +183,7 @@ QUESTIONS = {
             'answer': 'DispatcherServlet implements the Front Controller pattern, routing all incoming HTTP requests: 1) Request Arrival: DispatcherServlet receives the HTTP request from Servlet container. 2) HandlerMapping: Queries HandlerMapping implementations (e.g. RequestMappingHandlerMapping) to locate the appropriate HandlerMethod based on URL path, HTTP method, and headers. 3) HandlerExecutionChain: Returns the HandlerMethod along with registered HandlerInterceptors. 4) Pre-handle Interceptors: Executes HandlerInterceptor.preHandle() in order. If any returns false, request stops. 5) HandlerAdapter: Invokes the controller method via RequestMappingHandlerAdapter. Resolves method parameters (@PathVariable, @RequestParam, @RequestBody using HttpMessageConverter like Jackson MappingJackson2HttpMessageConverter to deserialize JSON to POJO). 6) Controller Execution: Controller method executes business logic and returns result. 7) Response Serialization: For @RestController / @ResponseBody, HttpMessageConverter serializes the return object directly to HTTP response stream (JSON/XML) with status code (e.g. 200 OK). 8) Post-handle & Completion: Executes interceptor postHandle() and afterCompletion() callbacks for cleanup and metrics.'
         },
         {
-            'id': 'ts33', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts33', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Global Exception Handling and RFC 7807 Problem Details in Spring Boot 3',
             'tags': ['spring-boot', 'exception-handling', 'rest', 'problemdetails'],
             'hints': ['@RestControllerAdvice, @ExceptionHandler, ProblemDetail, RFC 7807'],
@@ -191,7 +191,7 @@ QUESTIONS = {
             'answer': 'Centralized Exception Handling: Uses @RestControllerAdvice to intercept exceptions thrown across all controllers. Annotate handler methods with @ExceptionHandler(SpecificException.class) and return appropriate HTTP status codes (400 for validation, 404 for not found, 409 for conflicts, 500 for unhandled errors). RFC 7807 ProblemDetail in Spring 6 / Boot 3: Standardizes REST API error responses across the industry: { "type": "https://api.example.com/errors/not-found", "title": "Resource Not Found", "status": 404, "detail": "User with id 42 does not exist", "instance": "/api/users/42" }. Spring Boot 3 provides ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage()). Set spring.mvc.problemdetails.enabled=true to automatically format built-in Spring validation and web exceptions into RFC 7807 format. Extend ResponseEntityExceptionHandler to override standard Spring MVC error formatting consistently.'
         },
         {
-            'id': 'ts34', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts34', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Hibernate Entity Lifecycle States: Transient, Managed, Detached, Removed',
             'tags': ['jpa', 'hibernate', 'entity-lifecycle', 'persistence-context'],
             'hints': ['transient, managed/persistent, detached, removed, EntityManager flush'],
@@ -199,7 +199,7 @@ QUESTIONS = {
             'answer': 'The four JPA entity states: 1) Transient: Newly created Java object (new User()). Not associated with any Hibernate Session/EntityManager; has no database identifier (ID is null). 2) Managed (Persistent): Associated with an active Persistence Context and has a DB identifier. Any property changes made to a managed entity are automatically tracked by Hibernate dirty checking and synchronized to the database upon transaction commit/flush without calling save(). Transitions: em.persist(transientObj), em.find(), or JPQL query. 3) Detached: Previously managed entity whose Session/EntityManager was closed, cleared (em.clear()), or explicitly detached (em.detach(obj)). Retains its DB identifier, but changes are NOT tracked or flushed to the DB. Re-attached via em.merge(detachedObj) (returns a new managed copy). 4) Removed: Marked for deletion via em.remove(managedObj). The SQL DELETE is executed on flush/commit.'
         },
         {
-            'id': 'ts35', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts35', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Hibernate First-Level (Session) vs Second-Level (Process) Cache Architecture',
             'tags': ['jpa', 'hibernate', 'cache', 'l1-l2-cache', 'redis'],
             'hints': ['Session cache, RegionFactory, Ehcache/Redis, Query Cache, concurrency strategy'],
@@ -207,7 +207,7 @@ QUESTIONS = {
             'answer': 'First-Level Cache (L1): Mandatory and enabled by default. Bound strictly to the current EntityManager/Session. Scoped to a single thread/transaction. Ensures repeat reads within the same transaction return the identical Java instance (repeatable read in-memory) without querying the database twice. Destroyed when the Session is closed. Second-Level Cache (L2): Optional and scoped across all Sessions in an ApplicationContext or clustered across nodes (using Ehcache, Infinispan, or Redis via Redisson). Entities must be marked with @Cacheable and @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_WRITE). Stores entity data in a dehydrated, disaggregated format (array of primitive values) keyed by entity ID. Query Cache: Caches the results of specific JPQL queries (stores only entity IDs matching the query). When executed, Hibernate checks query cache for IDs, then resolves entity data from L2 cache. Warning: Query cache must be used cautiously because any insert/update/delete on the underlying table invalidates all cached queries for that entity.'
         },
         {
-            'id': 'ts36', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts36', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Resolving JPA N+1 Query Problem: JOIN FETCH vs @EntityGraph vs @BatchSize',
             'tags': ['jpa', 'hibernate', 'n-plus-1', 'performance', 'query-optimization'],
             'hints': ['N+1 queries, JOIN FETCH, @EntityGraph, @BatchSize, Cartesian product'],
@@ -215,7 +215,7 @@ QUESTIONS = {
             'answer': 'The N+1 Problem: Occurs when querying a collection of N parent entities (e.g., 50 Orders) triggers 1 initial query to load parents, followed by N separate individual SQL queries to fetch child relationships (OrderItems) as each parent is accessed, resulting in 1 + N = 51 database queries. Solutions: 1) JOIN FETCH (JPQL): SELECT o FROM Order o JOIN FETCH o.items. Executes a single SQL inner/left join fetching parents and children together. Caution: Joining multiple @OneToMany collections causes a Cartesian Product (MultipleBagFetchException); paginate with care as in-memory pagination warning can occur. 2) JPA @EntityGraph: Declarative fetch plan: @EntityGraph(attributePaths = {"items", "customer"}). Overrides lazy-loading dynamically per repository method without altering entity model definitions. 3) Hibernate @BatchSize: Annotate collection with @BatchSize(size = 25). Instead of 1 query per parent, Hibernate batches child loads using WHERE order_id IN (?, ?, ..., ?). Reduces 50 queries down to 2 queries. Best choice when fetching multiple independent child collections where JOIN FETCH cannot be used due to Cartesian product.'
         },
         {
-            'id': 'ts37', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts37', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Optimistic Locking (@Version) vs Pessimistic Locking in Spring Data JPA',
             'tags': ['jpa', 'concurrency', 'optimistic-locking', 'pessimistic-locking', 'transactions'],
             'hints': ['@Version, OptimisticLockException, PESSIMISTIC_WRITE, SELECT FOR UPDATE'],
@@ -223,7 +223,7 @@ QUESTIONS = {
             'answer': 'Optimistic Locking (@Version): Assumes concurrent transaction conflicts are rare. Adds an integer or timestamp @Version field to the entity. When updating, Hibernate executes: UPDATE account SET balance = 500, version = version + 1 WHERE id = 1 AND version = 2. If another transaction updated the row in between, the WHERE version = 2 matches 0 rows, and Hibernate immediately throws OptimisticLockException. Advantage: No database locks held; maximum throughput for read-heavy and moderate-write systems. Requires application-level retry logic. Pessimistic Locking (PESSIMISTIC_WRITE): Assumes concurrent conflicts are frequent. Acquires an exclusive database lock on the row immediately upon reading: SELECT * FROM account WHERE id = 1 FOR UPDATE. Other concurrent transactions attempting to read (with lock) or write are blocked by the database engine until the locking transaction commits or rolls back. Use Cases: High-contention financial ledger mutations, seat reservation systems, or inventory flash sales where retrying optimistic conflicts repeatedly would cause starvation.'
         },
         {
-            'id': 'ts38', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts38', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Hibernate Automatic Dirty Checking Mechanism',
             'tags': ['hibernate', 'jpa', 'dirty-checking', 'persistence-context'],
             'hints': ['snapshot array, flush, transaction commit, save() unnecessary'],
@@ -231,7 +231,7 @@ QUESTIONS = {
             'answer': 'Dirty Checking Mechanism: When an entity is loaded from the database (via findById() or JPQL query), Hibernate creates two objects in the Persistence Context (Session): 1) The managed entity instance returned to application code, and 2) A loaded-state snapshot array storing the exact property values as retrieved from the database. When the transaction commits or EntityManager.flush() is triggered, Hibernate compares the current field values of each managed entity with its snapshot array. If any field differs, Hibernate automatically generates and executes an optimized SQL UPDATE statement containing only the modified table columns (or all columns if dynamic-update is false). Why save() is Redundant: In a @Transactional method, any mutations on managed entities are flushed automatically on commit; calling repository.save() is unnecessary and can cause redundant method calls. Performance Tip: For read-only operations, use @Transactional(readOnly = true) or session.setReadOnly(entity, true). Hibernate skips snapshot creation and dirty checking comparison, saving substantial CPU cycles and memory.'
         },
         {
-            'id': 'ts39', 'questionType': 'THEORY', 'difficulty': 'EASY', 'category': 'CODING',
+            'id': 'ts39', 'questionType': 'THEORY', 'difficulty': 'EASY', 'category': 'JAVA_BACKEND',
             'title': 'Mockito @Mock vs @Spy and Argument Captors',
             'tags': ['testing', 'mockito', 'unit-testing', 'junit5'],
             'hints': ['@Mock empty shell, @Spy real instance, doReturn vs when, ArgumentCaptor'],
@@ -239,7 +239,7 @@ QUESTIONS = {
             'answer': '@Mock: Creates a complete dummy/stub implementation (empty proxy shell) of a class or interface. No real code is executed; all methods return default values (null, 0, false, empty collection) unless explicitly stubbed using when().thenReturn(). @Spy: Wraps a real object instance. By default, calling any method on a spy delegates to the REAL implementation. You only stub specific methods while letting all other methods run real business logic. Why doReturn().when() on Spies: If you write when(spy.calculate()).thenReturn(10), Mockito must execute spy.calculate() once during the when() evaluation, running the real method (which could throw NullPointerException or produce side effects!). Writing doReturn(10).when(spy).calculate() intercepts the call before execution, safely overriding the return value. ArgumentCaptor: Used with verify() to capture arguments passed into collaborator methods: ArgumentCaptor<EmailRequest> captor = ArgumentCaptor.forClass(EmailRequest.class); verify(emailService).send(captor.capture()); assertEquals("welcome", captor.getValue().getSubject()). Validates asynchronously constructed payloads.'
         },
         {
-            'id': 'ts40', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts40', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring Boot Test Slices: @SpringBootTest vs @WebMvcTest vs @DataJpaTest',
             'tags': ['spring-boot', 'testing', 'test-slices', 'mock-mvc'],
             'hints': ['full context vs sliced context, @WebMvcTest mock controllers, @DataJpaTest entity tests'],
@@ -247,7 +247,7 @@ QUESTIONS = {
             'answer': 'Spring Boot Test Slices optimize test execution speed by initializing only the subset of the ApplicationContext required for testing a specific architectural layer: 1) @SpringBootTest: Full Integration Test. Bootstraps the entire Spring ApplicationContext, scanning all components, services, repositories, and configurations. Slowest to start (several seconds), consumes highest memory, but provides complete end-to-end integration fidelity. Can start embedded server via webEnvironment = RANDOM_PORT with TestRestTemplate / WebTestClient. 2) @WebMvcTest: Web Layer Slice. Focuses strictly on the Spring MVC controller layer. Only boots @Controller, @ControllerAdvice, filters, and WebMvcConfigurer; does NOT load @Service, @Component, or @Repository beans. Collaborating services must be mocked using @MockBean. Uses MockMvc to verify HTTP endpoints, serialization, validation, and status codes in milliseconds. 3) @DataJpaTest: Persistence Layer Slice. Boots only JPA repositories, entities, and EntityManager. Configures an embedded in-memory database (or Testcontainers) and wraps each test in a transaction that automatically rolls back at test completion, ensuring test isolation.'
         },
         {
-            'id': 'ts41', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts41', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Integration Testing with Testcontainers in Spring Boot',
             'tags': ['testing', 'testcontainers', 'docker', 'integration-testing', 'spring-boot'],
             'hints': ['@Testcontainers, @Container, DynamicPropertyRegistry, eliminating H2 drift'],
@@ -255,7 +255,7 @@ QUESTIONS = {
             'answer': 'Why H2 is an Anti-Pattern for Production Testing: In-memory databases (H2, HSQLDB) have subtle syntax, function, dialect, and locking differences from production databases (PostgreSQL, MySQL, Oracle). H2 does not support native JSONB operators, window functions, stored procedures, or specific constraint behaviors, creating "it worked in H2 but failed in production PostgreSQL" bugs. Testcontainers: Programmatically spins up real Docker containers (PostgreSQL, Kafka, Redis, LocalStack) during test lifecycle. Configuration in Spring Boot 3.1+: Use @ServiceConnection: @Container @ServiceConnection static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine"); Spring Boot automatically establishes JDBC URL, username, password, and HikariCP connection properties without manual configuration. Legacy / General Approach: Use @DynamicPropertySource: static void configureProperties(DynamicPropertyRegistry registry) { registry.add("spring.datasource.url", postgres::getJdbcUrl); } Guarantees 100% environment parity with production.'
         },
         {
-            'id': 'ts42', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts42', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Troubleshooting Spring Boot High CPU and Thread Dumps in Production',
             'tags': ['production', 'troubleshooting', 'thread-dump', 'high-cpu', 'performance'],
             'hints': ['top -H, printf %x, jstack, thread states (RUNNABLE, BLOCKED, WAITING), infinite loops'],
@@ -263,7 +263,7 @@ QUESTIONS = {
             'answer': 'Step-by-Step Diagnostic Procedure: 1) Identify High-CPU Process: Run top to find the JVM process ID (PID, e.g. 12345). 2) Find Culprit Thread: Run top -H -p 12345 to inspect all threads within the process sorted by CPU usage. Note the Linux thread ID (TID) consuming the highest CPU (e.g. TID 12399). 3) Convert TID to Hexadecimal: Run printf "%x\\n" 12399 -> outputs 306f. 4) Capture JVM Thread Dumps: Take 3 consecutive thread dumps spaced 5-10 seconds apart to verify thread progression: jcmd 12345 Thread.dump_to_file /tmp/threads.tdump or jstack -l 12345 > /tmp/dump1.txt. 5) Correlate in Dump: Search the thread dump for nid=0x306f (the hex TID). 6) Analyze Thread State: If the thread is in RUNNABLE state and all 3 dumps show the same execution stack trace (e.g., at com.app.service.BillingService.calculate(BillingService.java:142)), you have located an infinite loop, non-terminating recursion, or regex catastrophic backtracking. If threads are BLOCKED waiting on a lock, inspect who holds the monitor.'
         },
         {
-            'id': 'ts43', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'CODING',
+            'id': 'ts43', 'questionType': 'THEORY', 'difficulty': 'HARD', 'category': 'JAVA_BACKEND',
             'title': 'Diagnosing and Fixing Memory Leaks in Spring Boot Applications',
             'tags': ['jvm', 'memory-leak', 'heap-dump', 'eclipse-mat', 'production'],
             'hints': ['OutOfMemoryError, -XX:+HeapDumpOnOutOfMemoryError, Eclipse MAT, GC Roots, Dominator Tree'],
@@ -271,7 +271,7 @@ QUESTIONS = {
             'answer': 'How Memory Leaks Occur: A memory leak in Java is an unintended object retention: objects that are no longer needed by application logic remain reachable from Garbage Collection Roots (GC Roots), preventing the garbage collector from reclaiming their heap memory. Common culprits: 1) Static collections (static List/Map) accumulating objects indefinitely. 2) Unremoved ThreadLocal variables in pooled threads. 3) Unclosed resources (connections, streams). 4) Non-static inner classes retaining implicit references to enclosing instances. 5) Event listeners/observers not deregistered. Heap Dump Capture: Configure JVM flags for automatic dumps on crash: -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps/heap.hprof. For live processes: jcmd <PID> GC.heap_dump /tmp/heap.hprof. Analysis with Eclipse MAT: 1) Open heap.hprof and run "Leak Suspects Report". 2) Inspect Dominator Tree: Identifies the largest objects retaining the most memory (Retained Heap vs Shallow Heap). 3) Follow Paths to GC Roots (excluding weak/soft references): Shows the exact reference chain holding the leaked objects in memory.'
         },
         {
-            'id': 'ts44', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts44', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Handling Slow Database Queries and Connection Pool Exhaustion',
             'tags': ['database', 'hikaricp', 'slow-queries', 'connection-pool', 'production'],
             'hints': ['Connection is not available, slow queries, HikariCP exhaustion, indexes, timeouts'],
@@ -279,7 +279,7 @@ QUESTIONS = {
             'answer': 'Diagnosis Workflow: 1) Check Active vs Idle Connections: Inspect HikariCP metrics (/actuator/metrics/hikaricp.connections.active and hikaricp.connections.pending). If active == maxPoolSize and pending > 0, the pool is completely exhausted. 2) Check Database Query Performance: Enable slow query logging in PostgreSQL (log_min_duration_statement = 500ms) or MySQL slow_query_log. Query pg_stat_activity to see what SQL queries are actively executing and how long they have run. 3) Check Leak Detection: Enable spring.datasource.hikari.leak-detection-threshold=5000. If queries hold connections outside of active DB work (e.g. making slow HTTP API calls inside a @Transactional method), HikariCP logs connection leak warnings with stack traces. Resolution: 1) Never perform remote network I/O inside database transactions. 2) Optimize slow queries: Add missing indexes, rewrite Cartesian joins, add pagination. 3) Lower connection timeout: Reduce connectionTimeout to 3-5 seconds so client requests fail fast rather than hanging for 30s and causing cascading thread exhaustion.'
         },
         {
-            'id': 'ts45', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'CODING',
+            'id': 'ts45', 'questionType': 'THEORY', 'difficulty': 'MEDIUM', 'category': 'JAVA_BACKEND',
             'title': 'Spring 6 HTTP Interfaces: Declarative REST Clients with @HttpExchange',
             'tags': ['spring6', 'spring-boot3', 'http-client', 'rest-client', 'declarative'],
             'hints': ['@HttpExchange, @GetExchange, HttpServiceProxyFactory, RestClient, OpenFeign replacement'],
@@ -640,3 +640,62 @@ print(f"Total Design/SQL questions: {len(QUESTIONS['DESIGN'])}")
 print(f"Total Java questions: {len(QUESTIONS['JAVA'])}")
 total = sum(len(v) for v in QUESTIONS.values())
 print(f"Grand Total curated questions: {total}")
+
+def validate_questions():
+    """Automated schema and bounds validation against Question TypeScript interface."""
+    allowed_types = {'CODING', 'THEORY'}
+    allowed_diffs = {'EASY', 'MEDIUM', 'HARD'}
+    allowed_cats = {'CODING', 'DESIGN', 'JAVA_BACKEND', 'BEHAVIORAL'}
+    
+    seen_ids = set()
+    errors = []
+    
+    for group, qlist in QUESTIONS.items():
+        for q in qlist:
+            qid = q.get('id')
+            if not qid:
+                errors.append(f"Missing id in {q}")
+            elif qid in seen_ids:
+                errors.append(f"Duplicate id {qid}")
+            seen_ids.add(qid)
+            
+            title = q.get('title', '')
+            if not title or len(title) < 5 or len(title) > 300:
+                errors.append(f"Invalid title length ({len(title)}) for {qid}")
+                
+            desc = q.get('description', '')
+            if not desc or len(desc) < 20:
+                errors.append(f"Description too short for {qid}")
+                
+            ans = q.get('answer', '')
+            if not ans or len(ans) < 30:
+                errors.append(f"Answer too short for {qid}")
+                
+            qtype = q.get('questionType')
+            if qtype not in allowed_types:
+                errors.append(f"Invalid questionType {qtype} for {qid}")
+                
+            diff = q.get('difficulty')
+            if diff not in allowed_diffs:
+                errors.append(f"Invalid difficulty {diff} for {qid}")
+                
+            cat = q.get('category')
+            if cat not in allowed_cats:
+                errors.append(f"Invalid category {cat} for {qid}")
+                
+            tags = q.get('tags', [])
+            if not isinstance(tags, list) or len(tags) == 0:
+                errors.append(f"Missing tags list for {qid}")
+            elif len(','.join(tags)) > 500:
+                errors.append(f"Tags string exceeds 500 chars for {qid}")
+                
+            hints = q.get('hints', [])
+            if not isinstance(hints, list) or len(hints) == 0:
+                errors.append(f"Missing hints list for {qid}")
+
+    if errors:
+        raise ValueError(f"Schema validation failed with {len(errors)} errors:\n" + "\n".join(errors))
+    print(f"Schema validation passed: all {len(seen_ids)} questions strictly conform to TypeScript Question interface.")
+
+validate_questions()
+

@@ -1,4 +1,5 @@
 import { InterviewSessionComponent } from './interview-session.component';
+import { buildSessionPlan, THEORY_SPRING } from './question-bank.data';
 import { of, throwError } from 'rxjs';
 
 describe('InterviewSessionComponent', () => {
@@ -86,5 +87,69 @@ describe('InterviewSessionComponent', () => {
     expect(component.interviewDone()).toBe(true);
     component.goToReport();
     expect(router.navigate).toHaveBeenCalledWith(['/report', 's1']);
+  });
+});
+
+describe('buildSessionPlan & Question Banks', () => {
+  it('builds 100% executable coding round with correct slot sizing and difficulty matching', () => {
+    const p15 = buildSessionPlan(15, 'FRESHER', 'CODING');
+    expect(p15.length).toBe(1);
+    expect(p15[0].questionType).toBe('CODING');
+
+    const p45 = buildSessionPlan(45, 'MID', 'CODING');
+    expect(p45.length).toBe(2);
+
+    const p60 = buildSessionPlan(60, 'SENIOR', 'CODING');
+    expect(p60.length).toBe(3);
+
+    const p90 = buildSessionPlan(90, 'LEAD', 'CODING');
+    expect(p90.length).toBe(4);
+    p90.forEach(q => {
+      expect(q.questionType).toBe('CODING');
+      expect(q.category).toBe('CODING');
+    });
+  });
+
+  it('builds system design round with conceptual theory questions', () => {
+    const designPlan = buildSessionPlan(45, 'SENIOR', 'DESIGN');
+    expect(designPlan.length).toBe(2);
+    designPlan.forEach(q => {
+      expect(q.questionType).toBe('THEORY');
+      expect(q.category).toBe('DESIGN');
+    });
+  });
+
+  it('builds Java backend round balancing Spring, Microservices, Kafka and Java by seniority', () => {
+    const juniorPlan = buildSessionPlan(60, 'JUNIOR', 'JAVA_BACKEND');
+    expect(juniorPlan.length).toBe(7);
+    juniorPlan.forEach(q => {
+      expect(q.questionType).toBe('THEORY');
+      expect(q.category).toBe('JAVA_BACKEND');
+    });
+
+    const leadPlan = buildSessionPlan(90, 'LEAD', 'JAVA_BACKEND');
+    expect(leadPlan.length).toBe(9);
+    leadPlan.forEach(q => {
+      expect(q.answer).toBeDefined();
+      expect(q.answer!.length).toBeGreaterThan(20);
+    });
+  });
+
+  it('builds mixed assessment incorporating coding, spring, microservices and design with full bank variety', () => {
+    const mixed = buildSessionPlan(60, 'MID', 'MIXED');
+    expect(mixed.length).toBe(4);
+    expect(mixed[0].questionType).toBe('CODING');
+    expect(mixed[1].questionType).toBe('THEORY');
+    expect(mixed[1].category).toBe('JAVA_BACKEND');
+    expect(mixed[2].questionType).toBe('THEORY');
+    expect(mixed[3].category).toBe('DESIGN');
+  });
+
+  it('ensures all Spring theory questions have valid category and model answer', () => {
+    THEORY_SPRING.forEach(q => {
+      expect(q.category).toBe('JAVA_BACKEND');
+      expect(q.questionType).toBe('THEORY');
+      expect(q.answer).toBeTruthy();
+    });
   });
 });

@@ -203,7 +203,7 @@ export class InterviewService {
 
     return this.http.post<{ reply: string }>(`${this.scoreUrl}/analyze-answer`, {
       questionTitle,
-      questionDescription: questionDescription.slice(0, 400),
+      questionDescription: questionDescription.slice(0, 2000),
       candidateAnswer: answer,
       modelAnswer: modelAnswer || ''
     });

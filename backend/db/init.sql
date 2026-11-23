@@ -205,6 +205,7 @@ CREATE TABLE IF NOT EXISTS custom_questions (
     category      VARCHAR(50) NOT NULL DEFAULT 'GENERAL',
     tags          VARCHAR(500),
     hints         TEXT,
+    answer        TEXT,
     source_file   VARCHAR(300),
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

@@ -45,6 +45,10 @@ public class CustomQuestion {
     @Column(columnDefinition = "TEXT")
     private String hints;
 
+    /** Model answer used for AI candidate answer evaluation */
+    @Column(columnDefinition = "TEXT")
+    private String answer;
+
     /** Original PDF filename this question came from */
     @Column(name = "source_file", length = 300)
     private String sourceFile;

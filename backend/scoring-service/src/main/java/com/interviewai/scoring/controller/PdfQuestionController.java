@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -119,23 +120,24 @@ public class PdfQuestionController {
         List<Map<String, Object>> mapped = questions.stream()
             .map(q -> {
                 List<String> hints = q.getHints() != null && !q.getHints().isBlank()
-                    ? List.of(q.getHints().split(" \\| "))
+                    ? List.of(q.getHints().split("\\s*(\\||;|\\n)\\s*"))
                     : List.of();
                 List<String> tags = q.getTags() != null && !q.getTags().isBlank()
                     ? List.of(q.getTags().split(","))
                     : List.of();
-                return Map.<String, Object>of(
-                    "id",           "pdf-" + q.getId(),
-                    "title",        q.getTitle(),
-                    "description",  q.getDescription(),
-                    "questionType", q.getQuestionType(),
-                    "difficulty",   q.getDifficulty(),
-                    "category",     q.getCategory(),
-                    "tags",         tags,
-                    "hints",        hints,
-                    "testCases",    List.of(),
-                    "source",       "PDF"
-                );
+                Map<String, Object> item = new HashMap<>();
+                item.put("id",           "pdf-" + q.getId());
+                item.put("title",        q.getTitle());
+                item.put("description",  q.getDescription());
+                item.put("questionType", q.getQuestionType());
+                item.put("difficulty",   q.getDifficulty());
+                item.put("category",     q.getCategory());
+                item.put("tags",         tags);
+                item.put("hints",        hints);
+                item.put("testCases",    List.of());
+                item.put("answer",       q.getAnswer() != null ? q.getAnswer() : "");
+                item.put("source",       "PDF");
+                return item;
             })
             .collect(Collectors.toList());
 
